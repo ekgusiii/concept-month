@@ -157,6 +157,7 @@ mark{cursor:pointer}
 .hlm .tb:hover,.hlm .pi:hover{background:color-mix(in srgb,var(--bg) 16%,transparent)}
 .hlm .tgs{display:flex;flex-wrap:wrap;gap:5px;max-width:260px}
 .hlm .chip{border-color:color-mix(in srgb,var(--bg) 35%,transparent);height:26px;font-size:12px}
+.hlm .chip.cur{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 .hlm .note{font-size:12px;padding:4px 6px}
 </style>
 
@@ -289,16 +290,17 @@ function place(){
   top=Math.max(8,Math.min(top,window.innerHeight-h-8));
   $m.style.left=left+'px';$m.style.top=top+'px';$m.style.visibility='';
 }
+function tagChips(cur){return S.tags.map(function(t){return '<button class="chip'+(cur===t.id?' cur':'')+'" style="--c:'+t.color+'" data-m="tag" data-id="'+t.id+'"><i></i>'+esc(t.name)+'</button>'}).join('')}
 function drawMenu(){
   if(!HM){hideMenu();return}
   var h='';
   if(HM.mode==='create'){
-    h=HM.text.length>20?'<div class="note">20자 이하만 칠할 수 있어요.</div>':'<div class="r1"><button class="pi" data-m="toggle" aria-label="형광펜">'+ICON+'</button>'+(HM.open?pal(null):'')+'</div>';
+    if(HM.text.length>20)h='<div class="note">20자 이하만 칠할 수 있어요.</div>';
+    else h='<div class="r1"><button class="pi" data-m="toggle" aria-label="형광펜">'+ICON+'</button>'+(HM.open?tagChips(null)+'<button class="tb" data-m="newtag">+ 새 태그</button>':'')+'</div>';
   }else{
     var hl=(HM.draft?V.dh:S.hls).filter(function(x){return x.id===HM.id})[0];
     if(!hl){hideMenu();return}
-    h='<div class="r1">'+pal(hlColor(hl))+'</div><div class="r1"><button class="tb" data-m="tags">태그 연결</button>'+(hl.tag?'<button class="tb" data-m="unlink">태그 해제</button>':'')+'<button class="tb" data-m="del">지우기</button></div>';
-    if(HM.tags)h+='<div class="tgs">'+(S.tags.length?S.tags.map(function(t){return '<button class="chip" style="--c:'+t.color+'" data-m="link" data-id="'+t.id+'"><i></i>'+esc(t.name)+'</button>'}).join(''):'<span class="note">만들어진 태그가 없어요.</span>')+'</div>';
+    h=(S.tags.length?'<div class="r1">'+tagChips(hl.tag)+'</div>':'')+'<div class="r1">'+(hl.tag?'<button class="tb" data-m="unlink">태그 해제</button>':'')+'<button class="tb" data-m="newtag">+ 새 태그</button><button class="tb" data-m="del">지우기</button></div>';
   }
   $m.innerHTML=h;place();
 }
@@ -311,22 +313,19 @@ function detach(src,id){
 }
 function findTag(name,color){var tag=null;S.tags.forEach(function(x){if(x.name===name)tag=x});if(!tag){tag={id:uid(),name:name,color:color};S.tags.push(tag)}else tag.color=color;return tag}
 function dropDraftTag(id){if(id&&!V.dh.some(function(x){return x.tag===id}))V.ftags=V.ftags.filter(function(t){return t!==id})}
-function applyHl(color){
-  var p=HM;if(!p||p.mode!=='create')return;
-  var name=p.text.replace(/\s+/g,' ');
+function applyHl(tagId){
+  var p=HM,tag=tagOf(tagId);if(!p||p.mode!=='create'||!tag)return;
   if(p.draft){
     var cur=p.f==='t'?(V.dtitle||''):V.draft;
     if(cur.slice(p.start,p.end)!==p.text){hideMenu();return}
     V.dh=V.dh.filter(function(h){return !(h.f===p.f&&h.start<p.end&&h.end>p.start)});
-    var tg=findTag(name,color);
-    V.dh.push({id:uid(),f:p.f,start:p.start,end:p.end,text:p.text,tag:tg.id,color:color});
-    if(V.ftags.indexOf(tg.id)<0)V.ftags.push(tg.id);
-    hideMenu();save();render();return;
+    V.dh.push({id:uid(),f:p.f,start:p.start,end:p.end,text:p.text,tag:tag.id,color:tag.color});
+    if(V.ftags.indexOf(tag.id)<0)V.ftags.push(tag.id);
+    hideMenu();render();return;
   }
   if(getText(p.src).slice(p.start,p.end)!==p.text){hideMenu();return}
   S.hls=S.hls.filter(function(h){return !(h.src===p.src&&h.start<p.end&&h.end>p.start)});
-  var tag=findTag(name,color);
-  S.hls.push({id:uid(),src:p.src,start:p.start,end:p.end,text:p.text,tag:tag.id,color:color});
+  S.hls.push({id:uid(),src:p.src,start:p.start,end:p.end,text:p.text,tag:tag.id,color:tag.color});
   attach(p.src,tag.id);
   var g=window.getSelection();if(g)g.removeAllRanges();
   hideMenu();save();render();renderSheet();
@@ -392,15 +391,14 @@ $m.addEventListener('click',function(e){
   var b=e.target.closest('[data-m]');if(!b||!HM)return;
   var a=b.dataset.m,dr=!!HM.draft;
   if(a==='toggle'){HM.open=!HM.open;drawMenu();return}
-  if(a==='tags'){HM.tags=!HM.tags;drawMenu();return}
-  if(HM.mode==='create'){if(a==='color')applyHl(b.dataset.c);return}
+  if(a==='newtag'){hideMenu();V.sheet={kind:'tags',pc:0};render();renderSheet();return}
+  if(HM.mode==='create'){if(a==='tag')applyHl(b.dataset.id);return}
   var h=(dr?V.dh:S.hls).filter(function(x){return x.id===HM.id})[0];if(!h){hideMenu();return}
   var old=h.tag;
-  if(a==='color'){h.color=b.dataset.c;var t=tagOf(h.tag);if(t)t.color=b.dataset.c}
-  else if(a==='link'){var t2=tagOf(b.dataset.id);if(t2){h.tag=t2.id;h.color=t2.color;if(dr){if(V.ftags.indexOf(t2.id)<0)V.ftags.push(t2.id)}else attach(h.src,t2.id)}}
+  if(a==='tag'){var t2=tagOf(b.dataset.id);if(t2){h.tag=t2.id;h.color=t2.color;if(dr){if(V.ftags.indexOf(t2.id)<0)V.ftags.push(t2.id)}else attach(h.src,t2.id)}}
   else if(a==='unlink'){var t3=tagOf(h.tag);if(t3)h.color=t3.color;h.tag=null}
   else if(a==='del'){if(dr)V.dh=V.dh.filter(function(x){return x.id!==h.id});else S.hls=S.hls.filter(function(x){return x.id!==h.id})}
-  if(a==='link'||a==='unlink'||a==='del'){if(dr)dropDraftTag(old);else detach(h.src,old)}
+  if(a==='tag'||a==='unlink'||a==='del'){if(dr)dropDraftTag(old);else detach(h.src,old)}
   hideMenu();save();render();renderSheet();
 });
 document.addEventListener('pointerdown',function(e){
