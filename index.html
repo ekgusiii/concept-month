@@ -140,6 +140,9 @@ textarea{resize:vertical;min-height:64px}
 .cdot{width:30px;height:30px;border-radius:50%;background:var(--c);cursor:grab;flex:none;padding:0;border:0}
 .cdot:active{cursor:grabbing}
 .cdot[data-act=pickColor]:not(.base){touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.sh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sh input,.sh textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.cdot{-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
 .tdg{position:fixed;z-index:50;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3);opacity:.9}
 .cdot.base{cursor:default;box-shadow:inset 0 0 0 2px var(--bg);outline:1.5px solid var(--c);outline-offset:2px}
 .cdot.base:active{cursor:default}
@@ -786,6 +789,7 @@ document.addEventListener('dragover',function(e){var z=dragId&&e.target.closest&
 document.addEventListener('drop',function(e){var z=dragId&&e.target.closest&&e.target.closest('[data-zone]');if(!z)return;e.preventDefault();var id=dragId;dragId=null;document.body.classList.remove('dragging');moveTag(id,z.dataset.zone);render();renderSheet()});
 
 /* 폰: 색 점을 손가락으로 끌어서 분류 칸에 놓기 */
+document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('.sh')&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
 (function(){
   var st=null,gh=null;
   function zoneAt(x,y){if(gh)gh.style.display='none';var el=document.elementFromPoint(x,y);if(gh)gh.style.display='';return el&&el.closest?el.closest('[data-zone]'):null}
@@ -793,6 +797,7 @@ document.addEventListener('drop',function(e){var z=dragId&&e.target.closest&&e.t
   document.addEventListener('touchstart',function(e){
     var d=e.target.closest&&e.target.closest('.cdot[data-act=pickColor]:not(.base)');
     if(!d||e.touches.length!==1){st=null;return}
+    try{var sl=window.getSelection();if(sl)sl.removeAllRanges()}catch(x){}
     var t=e.touches[0];st={id:d.dataset.id,x:t.clientX,y:t.clientY,moved:false,c:getComputedStyle(d).backgroundColor};
   },{passive:true});
   document.addEventListener('touchmove',function(e){
