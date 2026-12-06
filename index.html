@@ -27,7 +27,7 @@ textarea{resize:vertical;min-height:64px}
 <div id="sheet"></div>
 
 <style>
-.calbar{display:flex;align-items:center;justify-content:space-between;padding:22px 0 6px}
+.calbar{display:flex;align-items:center;justify-content:space-between;padding:22px 0 4px}
 .ym{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .nav{display:flex;gap:4px;align-items:center}
 .nav button{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
@@ -50,9 +50,9 @@ textarea{resize:vertical;min-height:64px}
 .sets button:hover b{text-decoration:underline}
 </style>
 <style>
-.tagbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:12px 0 6px;scrollbar-width:none}
+.tagbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tagbar::-webkit-scrollbar{display:none}
-.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--line);font-size:13px;white-space:nowrap}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;border:1px solid var(--line);font-size:12px;white-space:nowrap}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--mute));display:inline-block}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip.ghost{color:var(--mute);border-style:dashed}
@@ -239,9 +239,8 @@ function render(){
   if(S.sample)h+='<div class="sample"><span>예시 데이터가 들어 있어요. 이 기기에만 저장돼요.</span><button data-act="clearSample">비우기</button></div>';
   h+='<div class="intent'+(M.t?'':' empty')+'" data-act="editIntent" role="button" tabindex="0"><div class="lab">Monthly Intention</div><h1 data-src="i:'+k+':t">'+(M.t?rich('i:'+k+':t',M.t):'이번 달의 컨셉을 정해보세요')+'</h1>'+(M.d?'<p data-src="i:'+k+':d">'+rich('i:'+k+':d',M.d)+'</p>':'')+'</div>';
   h+='<div class="sets">'+['books','focus','exp'].map(function(kd){var n=M[kd].length;return '<button data-act="openSet" data-k="'+kd+'"><b>'+pad(n)+'</b><span>'+KINDS[kd].name+'</span></button>'}).join('')+'</div>';
-  var ft=tagOf(V.filter);
-  if(ft)h+='<div class="tagbar"><button class="chip on" style="--c:'+ft.color+'" data-act="filterAll" aria-label="모아보기 끄기"><i></i>'+esc(ft.name)+' &#10005;</button></div>';
-  h+='<div class="calbar"><div class="ym">'+V.y+' . '+pad(V.m+1)+'</div><div class="nav"><button class="tagbtn" data-act="openTags">태그</button><button data-act="prev" aria-label="이전 달">&#8249;</button><button class="td" data-act="today">오늘</button><button data-act="next" aria-label="다음 달">&#8250;</button></div></div>';
+  h+='<div class="calbar"><div class="ym">'+V.y+' . '+pad(V.m+1)+'</div><div class="nav"><button data-act="prev" aria-label="이전 달">&#8249;</button><button class="td" data-act="today">오늘</button><button data-act="next" aria-label="다음 달">&#8250;</button></div></div>';
+  h+='<div class="tagbar"><button class="chip'+(V.filter?'':' on')+'" data-act="filterAll">전체</button>'+S.tags.map(function(t){return '<button class="chip'+(V.filter===t.id?' on':'')+'" style="--c:'+t.color+'" data-act="filter" data-id="'+t.id+'"><i></i>'+esc(t.name)+'</button>'}).join('')+'<button class="chip ghost" data-act="openTags">+ 관리</button></div>';
   h+='<div class="dow">'+DOW.map(function(d){return '<span>'+d+'</span>'}).join('')+'</div><div class="grid">';
   var first=new Date(V.y,V.m,1).getDay(),total=Math.ceil((first+lastDay(V.y,V.m))/7)*7;
   for(var i=0;i<total;i++){
