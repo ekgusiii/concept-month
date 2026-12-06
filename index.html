@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261207-0425">
+<meta name="app-build" content="20261207-0440">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -154,8 +154,12 @@ textarea{resize:vertical;min-height:64px}
 .tagbar .chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .tagbar .chip.hold{transform:scale(1.08);transition:transform .12s}
 .tagbar .chip.lift{opacity:.3}
-.tagbar .chip.grp.over{outline:2px solid var(--ink);outline-offset:2px;transform:scale(1.08)}
-.tdg.chipg{width:auto;height:auto;margin:0;border-radius:999px;padding:6px 12px;background:var(--bg);color:var(--ink);font-size:13px;white-space:nowrap;border:1px solid var(--ink);transform:translate(-50%,-140%)}
+.tagbar .chip.grp.over{background:var(--soft);box-shadow:inset 0 0 0 2px var(--ink)}
+body.chipdrag .tagbar .chip.grp{box-shadow:inset 0 0 0 1px var(--ink)}
+body.chipdrag .tagbar .chip.grp.over{box-shadow:inset 0 0 0 2px var(--ink)}
+.chip.pop{animation:chipPop .38s cubic-bezier(.3,1.5,.5,1)}
+@keyframes chipPop{0%{scale:1}40%{scale:1.15}100%{scale:1}}
+.tdg.chipg{width:auto;height:auto;margin:0;border-radius:999px;padding:6px 12px;background:var(--bg);color:var(--ink);font-size:13px;white-space:nowrap;border:1px solid var(--ink)}
 /* 부드러운 움직임 */
 .ov.enter{animation:ovIn .24s ease-out}
 .ov.enter .sh{animation:shIn .34s cubic-bezier(.2,.85,.25,1)}
@@ -172,8 +176,8 @@ textarea{resize:vertical;min-height:64px}
 .x:active{transform:rotate(90deg) scale(.9)}
 .intent{transition:opacity .2s ease}
 .intent:active{opacity:.7}
-.tdg{position:fixed;z-index:50;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.35);animation:tdgIn .12s ease-out}
-@keyframes tdgIn{from{transform:scale(.6);opacity:.4}to{transform:scale(1);opacity:1}}
+.tdg{position:fixed;z-index:50;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.35);left:0;top:0;will-change:transform;animation:tdgIn .14s ease-out}
+@keyframes tdgIn{from{scale:.7;opacity:.5}to{scale:1;opacity:1}}
 body.dragging .zn{border-color:var(--ink);border-style:dashed}
 .zn{transition:background .1s,border-color .1s,transform .1s}
 .zn.over{transform:scale(1.015)}
@@ -851,7 +855,7 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
     if(!st)return;var t=e.touches[0];
     if(!st.moved){if(Math.abs(t.clientX-st.x)<4&&Math.abs(t.clientY-st.y)<4)return;st.moved=true;if(srcDot)srcDot.classList.add('lift');gh=document.createElement('div');gh.className='tdg';gh.style.background=st.c;document.body.appendChild(gh);document.body.classList.add('dragging')}
     e.preventDefault();
-    fy=t.clientY;gh.style.left=t.clientX+'px';gh.style.top=(t.clientY-34)+'px';if(!raf)raf=requestAnimationFrame(auto);
+    fy=t.clientY;gh.style.transform='translate3d('+t.clientX+'px,'+(t.clientY-34)+'px,0)';if(!raf)raf=requestAnimationFrame(auto);
     var z=zoneAt(t.clientX,t.clientY-34);clearOver();if(z)z.classList.add('over');
   },{passive:false});
   document.addEventListener('touchend',function(e){
@@ -871,12 +875,20 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
 
 /* 홈: 태그 칩 터치를 직접 처리 — 길게 누르면 끌어서 분류(부모) 칩에 넣기, 톡 누르면 선택, 옆으로 쓸면 스크롤 */
 (function(){
-  var st=null,gh=null,tm=0,raf=0,fx=0;
+  var st=null,gh=null,tm=0,raf=0,fx=0,fr=0,mv=null;
+  function pos(x,y){return 'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)'}
+  function flipRender(fn){
+    var b0=bar(),sl=b0?b0.scrollLeft:0,m={},key=function(c){return (c.dataset.act||'')+':'+(c.dataset.id||'')};
+    [].forEach.call(document.querySelectorAll('.tagbar .chip'),function(c){m[key(c)]=c.getBoundingClientRect().left});
+    fn();
+    var b1=bar();if(b1)b1.scrollLeft=sl;
+    [].forEach.call(document.querySelectorAll('.tagbar .chip'),function(c){var o=m[key(c)];if(o==null||!c.animate)return;var d=o-c.getBoundingClientRect().left;if(Math.abs(d)>1)c.animate([{transform:'translateX('+d+'px)'},{transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})})
+  }
   function bar(){return document.querySelector('.tagbar')}
   function grpAt(x,y){if(gh)gh.style.display='none';var el=document.elementFromPoint(x,y);if(gh)gh.style.display='';return el&&el.closest?el.closest('.chip.grp[data-act=filterGroup]'):null}
   function clr(){[].slice.call(document.querySelectorAll('.tagbar .chip.over')).forEach(function(c){c.classList.remove('over')})}
   function auto(){raf=0;if(!st||!st.drag)return;var b=bar();if(!b)return;var r=b.getBoundingClientRect(),sp=0;if(fx<r.left+50)sp=-8;else if(fx>r.right-50)sp=8;if(sp){b.scrollLeft+=sp;raf=requestAnimationFrame(auto)}}
-  function stop(){clearTimeout(tm);cancelAnimationFrame(raf);raf=0;if(st&&st.el)st.el.classList.remove('hold','lift');if(gh&&gh.parentNode)gh.parentNode.removeChild(gh);gh=null;st=null;clr()}
+  function stop(){clearTimeout(tm);cancelAnimationFrame(raf);cancelAnimationFrame(fr);raf=0;fr=0;mv=null;document.body.classList.remove('chipdrag');if(st&&st.el)st.el.classList.remove('hold','lift');if(gh&&gh.parentNode)gh.parentNode.removeChild(gh);gh=null;st=null;clr()}
   function clearSel(){try{var sl=window.getSelection();if(sl)sl.removeAllRanges()}catch(x){}}
   document.addEventListener('touchstart',function(e){
     var c=e.target.closest&&e.target.closest('.tagbar .chip');
@@ -887,7 +899,7 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
     st={el:c,id:c.dataset.id,x:t0.clientX,y:t0.clientY,sl:b?b.scrollLeft:0,drag:false,scrolled:false,movable:movable};
     if(movable){
       c.classList.add('hold');
-      tm=setTimeout(function(){if(!st||st.scrolled)return;st.drag=true;c.classList.add('lift');gh=document.createElement('div');gh.className='tdg chipg';gh.textContent=c.textContent;gh.style.left=st.x+'px';gh.style.top=st.y+'px';document.body.appendChild(gh);try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}},260);
+      tm=setTimeout(function(){if(!st||st.scrolled)return;st.drag=true;c.classList.add('lift');gh=document.createElement('div');gh.className='tdg chipg';gh.textContent=c.textContent;gh.style.transform=pos(st.x,st.y-34);document.body.appendChild(gh);document.body.classList.add('chipdrag');try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}},260);
     }
   },{passive:false});
   document.addEventListener('touchmove',function(e){
@@ -898,19 +910,25 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
       if(st.scrolled){var b=bar();if(b)b.scrollLeft=st.sl-dx}
       e.preventDefault();return;
     }
-    e.preventDefault();fx=t.clientX;
-    gh.style.left=t.clientX+'px';gh.style.top=t.clientY+'px';
-    clr();var g=grpAt(t.clientX,t.clientY-20);if(g)g.classList.add('over');
+    e.preventDefault();fx=t.clientX;mv={x:t.clientX,y:t.clientY};
+    if(!fr)fr=requestAnimationFrame(function(){fr=0;if(!gh||!mv)return;gh.style.transform=pos(mv.x,mv.y-34);var g=grpAt(mv.x,mv.y-34);[].forEach.call(document.querySelectorAll('.tagbar .chip.over'),function(c){if(c!==g)c.classList.remove('over')});if(g)g.classList.add('over')});
     if(!raf)raf=requestAnimationFrame(auto);
   },{passive:false});
   document.addEventListener('touchend',function(e){
     if(!st)return;
     var s0=st;
     if(s0.drag){
-      var t=e.changedTouches[0],g=grpAt(t.clientX,t.clientY-20),id=s0.id;
-      stop();
-      if(g)moveTag(id,g.dataset.id);
-      render();renderSheet();
+      var t=e.changedTouches[0],g=grpAt(t.clientX,t.clientY-34),id=s0.id,gid=g?g.dataset.id:null,ghost=gh,src=s0.el;
+      /* 놓는 순간: 점이 분류 칩 안으로 빨려 들어가거나, 못 넣으면 제자리로 돌아간다 */
+      clearTimeout(tm);cancelAnimationFrame(raf);cancelAnimationFrame(fr);raf=0;fr=0;mv=null;st=null;gh=null;document.body.classList.remove('chipdrag');
+      var tgt=(g||src).getBoundingClientRect();
+      if(ghost){ghost.style.transition='transform .22s cubic-bezier(.3,.8,.3,1),scale .22s ease,opacity .22s ease';ghost.style.transform=pos(tgt.left+tgt.width/2,tgt.top+tgt.height/2);ghost.style.scale=g?'.4':'1';ghost.style.opacity=g?'0':'.0'}
+      setTimeout(function(){
+        if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
+        clr();
+        if(gid){flipRender(function(){moveTag(id,gid);render();renderSheet()});var pc=document.querySelector('.tagbar .chip.grp[data-id="'+gid+'"]');if(pc){pc.classList.add('pop');setTimeout(function(){pc.classList.remove('pop')},450)}}
+        else{if(src)src.classList.remove('hold','lift')}
+      },g?200:220);
     }else{
       var el=s0.el,sc=s0.scrolled;stop();
       if(!sc&&el&&el.isConnected){e.preventDefault();el.click()}
