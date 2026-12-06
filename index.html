@@ -221,7 +221,6 @@ function render(){
   }
   h+='</div>';
   h+=dayPanel();
-  if(V.filter)h+=gather();
   var ld=lastDay(V.y,V.m),isNear=(V.y===now.getFullYear()&&V.m===now.getMonth()&&now.getDate()>=ld-2);
   h+='<div class="foot"><p>'+(isNear?'이번 달이 곧 끝나요.':'한 달이 끝나면 정리하고 다음 달을 준비해요.')+'</p><button class="btn'+(isNear?'':' line')+'" data-act="openReset">MONTHLY RESET</button></div>';
   $app.innerHTML=h;
@@ -237,14 +236,6 @@ function dayPanel(){
   if(S.tags.length)h+='<div class="tagpick">'+S.tags.map(function(t){return '<button class="chip'+(V.ftags.indexOf(t.id)>-1?' on':'')+'" style="--c:'+t.color+'" data-act="ftag" data-id="'+t.id+'"><i></i>'+esc(t.name)+'</button>'}).join('')+'</div>';
   h+='<div class="btns"><button class="btn" data-act="saveEntry">'+(V.editing?'저장':'추가')+'</button>'+(V.editing?'<button class="btn line" data-act="cancelEdit">취소</button>':'')+'</div></div></div>';
   return h;
-}
-function gather(){
-  var t=tagOf(V.filter),k=mkey(V.y,V.m);if(!t)return '';
-  var es=S.entries.filter(function(e){return e.date.indexOf(k)===0&&e.tags.indexOf(t.id)>-1}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
-  var h='<div class="gather"><h3><span class="pill" style="--c:'+t.color+'"><i></i></span> '+esc(t.name)+' 모아보기 ('+es.length+')</h3>',last='';
-  if(!es.length)h+='<div class="none">이번 달에 이 태그가 붙은 기록이 없어요.</div>';
-  es.forEach(function(e){if(e.date!==last){h+='<div class="gd">'+Number(e.date.slice(5,7))+'월 '+Number(e.date.slice(8))+'일</div>';last=e.date}h+='<div class="row'+(e.done?' done':'')+'"><span class="kind">'+(e.type==='event'?'일정':'기록')+'</span><div class="tx">'+(e.title?'<div class="et" data-src="e:'+e.id+':t">'+rich('e:'+e.id+':t',e.title)+'</div>':'')+(e.text?'<div class="eb" data-src="e:'+e.id+'">'+rich('e:'+e.id,e.text)+'</div>':'')+'</div></div>'});
-  return h+'</div>';
 }
 
 /* highlighter: 글자를 선택하면 작은 메뉴가 뜬다 */
