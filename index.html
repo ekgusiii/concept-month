@@ -559,6 +559,8 @@ document.addEventListener('click',function(e){
   if(m&&(!g0||g0.isCollapsed)){HM={mode:'edit',id:m.dataset.hl,tags:false,rect:rectOf(m.getBoundingClientRect())};drawMenu();return}
   if(HM&&HM.mode==='edit')hideMenu();
   var b=e.target.closest('[data-act]');if(!b)return;
+  /* 드래그로 글자를 고른 직후의 click은 화면을 다시 그리지 않는다 (다시 그리면 선택이 사라짐) */
+  if(g0&&!g0.isCollapsed&&g0.rangeCount&&String(g0).trim()&&srcEl(g0.getRangeAt(0).startContainer)&&b.contains(g0.anchorNode))return;
   var f=A[b.dataset.act];if(!f)return;
   if(b.dataset.act==='closeOv'&&e.target!==b)return;
   f(b,e);render();renderSheet();
