@@ -150,6 +150,8 @@ textarea{resize:vertical;min-height:64px}
 .tn.cn{font-size:11px;text-align:center;padding:2px 0;width:100%;text-overflow:ellipsis;color:var(--mute)}
 .gh{display:flex;align-items:center;gap:8px;padding:16px 0 4px;border-top:1px solid var(--ink)}
 .gh input{flex:1;min-width:0}
+.gh .addg{font-size:14px;color:var(--ink);border:1px solid var(--ink);border-radius:6px;padding:9px 14px;flex:none;white-space:nowrap;touch-action:manipulation}
+@media (hover:none) and (pointer:coarse){.sh input:not([type=color]),.sh textarea{font-size:16px}}
 .gh .gn{font-weight:700;font-size:15px;flex:1;min-width:0}
 .gh .gl{font-size:13px;font-weight:700;color:var(--mute)}
 .mv{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:4px 6px;max-width:96px;width:auto}
@@ -659,7 +661,7 @@ function renderSheet(){
       var ts=S.tags.filter(function(t){return t.group===g.id});
       h+='<div class="gh"><input class="tn gn" data-gid="'+g.id+'" value="'+esc(g.name)+'" aria-label="분류 이름">'+(g.base?'<span class="bt">기본</span>':'')+'<button class="mini" data-act="pickGroup" data-id="'+g.id+'">모아보기</button>'+(g.base?'':'<button class="mini" data-act="rmGroup" data-id="'+g.id+'">삭제</button>')+'</div>'+zone(g.id,ts.length?ts.map(item).join(''):'<span class="hint">여기에 색을 놓아요</span>');
     });
-    h+='<div class="gh"><input id="g-in" placeholder="새 분류 이름 (예: 실행, 독서, 나만의 생각)" aria-label="새 분류"><button class="mini" data-act="addGroup">만들기</button></div>';
+    h+='<div class="gh"><input id="g-in" placeholder="새 분류 이름 (예: 실행, 독서, 나만의 생각)" aria-label="새 분류" enterkeyhint="done" autocomplete="off"><button class="addg" data-act="addGroup">만들기</button></div>';
     h=shell('TAGS',h);
   }
   $sheet.innerHTML=h;
@@ -809,7 +811,7 @@ document.addEventListener('change',function(e){
   if(!v||S.tags.some(function(x){return x.id!==id&&x.name===v})){el.value=t.name;return}
   t.name=v;save();render();
 });
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('intent'))e.target.click();if(e.key==='Escape'&&(V.sheet||V.reset)){V.sheet=null;V.reset=null;renderSheet()}});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='g-in'&&!e.isComposing){e.preventDefault();A.addGroup();render();renderSheet();return}if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('intent'))e.target.click();if(e.key==='Escape'&&(V.sheet||V.reset)){V.sheet=null;V.reset=null;renderSheet()}});
 render();
 })();
 </script>
