@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261207-0450">
+<meta name="app-build" content="20261207-0500">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -907,7 +907,15 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
     [].forEach.call(document.querySelectorAll('.tagbar .chip'),function(c){var o=m[key(c)];if(o==null||!c.animate)return;var d=o-c.getBoundingClientRect().left;if(Math.abs(d)>1)c.animate([{transform:'translateX('+d+'px)'},{transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})})
   }
   function bar(){return document.querySelector('.tagbar')}
-  function grpAt(x,y){if(gh)gh.style.display='none';var el=document.elementFromPoint(x,y);if(gh)gh.style.display='';return el&&el.closest?el.closest('.chip.grp[data-act=filterGroup]'):null}
+  /* 손가락 자리와 손가락 위에 떠 있는 칩 자리 중, 분류 칩에 가장 가까운 곳을 고른다 (조금 빗나가도 들어가게) */
+  function grpAt(x,y){
+    var pts=[[x,y-34],[x,y],[x,y-17]],best=null,bd=1e9;
+    [].forEach.call(document.querySelectorAll('.tagbar .chip.grp[data-act=filterGroup]'),function(c){
+      var r=c.getBoundingClientRect();
+      pts.forEach(function(q){var dx=Math.max(r.left-q[0],0,q[0]-r.right),dy=Math.max(r.top-q[1],0,q[1]-r.bottom),d=Math.sqrt(dx*dx+dy*dy);if(d<bd){bd=d;best=c}});
+    });
+    return bd<=28?best:null;
+  }
   function clr(){[].slice.call(document.querySelectorAll('.tagbar .chip.over')).forEach(function(c){c.classList.remove('over')})}
   function auto(){raf=0;if(!st||!st.drag)return;var b=bar();if(!b)return;var r=b.getBoundingClientRect(),sp=0;if(fx<r.left+50)sp=-8;else if(fx>r.right-50)sp=8;if(sp){b.scrollLeft+=sp;raf=requestAnimationFrame(auto)}}
   function stop(){clearTimeout(tm);cancelAnimationFrame(raf);cancelAnimationFrame(fr);raf=0;fr=0;mv=null;document.body.classList.remove('chipdrag');if(st&&st.el)st.el.classList.remove('hold','lift');if(gh&&gh.parentNode)gh.parentNode.removeChild(gh);gh=null;st=null;clr()}
@@ -933,14 +941,14 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
       e.preventDefault();return;
     }
     e.preventDefault();fx=t.clientX;mv={x:t.clientX,y:t.clientY};
-    if(!fr)fr=requestAnimationFrame(function(){fr=0;if(!gh||!mv)return;gh.style.transform=pos(mv.x,mv.y-34);var g=grpAt(mv.x,mv.y-34);[].forEach.call(document.querySelectorAll('.tagbar .chip.over'),function(c){if(c!==g)c.classList.remove('over')});if(g)g.classList.add('over')});
+    if(!fr)fr=requestAnimationFrame(function(){fr=0;if(!gh||!mv)return;gh.style.transform=pos(mv.x,mv.y-34);var g=grpAt(mv.x,mv.y);[].forEach.call(document.querySelectorAll('.tagbar .chip.over'),function(c){if(c!==g)c.classList.remove('over')});if(g)g.classList.add('over')});
     if(!raf)raf=requestAnimationFrame(auto);
   },{passive:false});
   document.addEventListener('touchend',function(e){
     if(!st)return;
     var s0=st;
     if(s0.drag){
-      var t=e.changedTouches[0],g=grpAt(t.clientX,t.clientY-34),id=s0.id,gid=g?g.dataset.id:null,ghost=gh,src=s0.el;
+      var t=e.changedTouches[0],g=grpAt(t.clientX,t.clientY),id=s0.id,gid=g?g.dataset.id:null,ghost=gh,src=s0.el;
       /* 놓는 순간: 점이 분류 칩 안으로 빨려 들어가거나, 못 넣으면 제자리로 돌아간다 */
       clearTimeout(tm);cancelAnimationFrame(raf);cancelAnimationFrame(fr);raf=0;fr=0;mv=null;st=null;gh=null;document.body.classList.remove('chipdrag');
       var tgt=(g||src).getBoundingClientRect();
