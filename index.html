@@ -27,18 +27,18 @@ textarea{resize:vertical;min-height:64px}
 <div id="sheet"></div>
 
 <style>
-.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0 10px}
-.ym{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.calbar{display:flex;align-items:center;justify-content:space-between;padding:22px 0 6px}
+.ym{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .nav{display:flex;gap:4px;align-items:center}
-.nav button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+.nav button{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
 .nav button:hover{background:var(--soft);color:var(--ink)}
-.nav .td{width:auto;padding:0 12px;border-radius:17px;font-size:13px;border:1px solid var(--line);color:var(--ink)}
+.nav .td{width:auto;padding:0 11px;border-radius:15px;font-size:12px;border:1px solid var(--line);color:var(--ink)}
 .sample{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--soft);padding:8px 12px;border-radius:6px;font-size:12px;color:var(--mute);margin-bottom:8px}
 .sample button{text-decoration:underline;color:var(--ink);white-space:nowrap}
 </style>
 <style>
-.intent{display:block;width:100%;padding:22px 0 26px;border-bottom:1px solid var(--ink)}
-.intent h1{margin:10px 0 10px;font-size:clamp(34px,10vw,60px);line-height:.98;font-weight:800;letter-spacing:-.025em;text-transform:uppercase;text-wrap:balance;word-break:keep-all}
+.intent{display:block;width:100%;padding:48px 0 40px;border-bottom:1px solid var(--ink)}
+.intent h1{margin:18px 0 14px;font-size:clamp(46px,15vw,92px);line-height:1;font-weight:800;letter-spacing:-.025em;text-transform:uppercase;text-wrap:balance;word-break:keep-all}
 .intent p{margin:0;color:var(--mute);font-size:15px}
 .intent.empty h1{color:var(--mute);font-size:26px;text-transform:none;letter-spacing:-.01em}
 .sets{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
@@ -100,8 +100,8 @@ textarea{resize:vertical;min-height:64px}
 .btn.sm{padding:6px 12px;font-size:13px}
 .btns{display:flex;gap:8px}
 .lh{display:flex;align-items:baseline;gap:14px}
-.tagbtn{font-size:12px;color:var(--mute);padding:2px 0}
-.tagbtn:hover{color:var(--ink);text-decoration:underline}
+.nav .tagbtn{width:auto;height:auto;border-radius:0;font-size:12px;color:var(--mute);padding:2px 10px 2px 0}
+.nav .tagbtn:hover{background:none;color:var(--ink);text-decoration:underline}
 .tn{border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;padding:4px 0}
 .tn:focus{border-bottom-color:var(--ink);outline:none}
 .gather{margin-top:28px;border-top:1px solid var(--ink);padding-top:14px}
@@ -213,12 +213,12 @@ function lastDay(y,m){return new Date(y,m+1,0).getDate()}
 
 function render(){
   var k=mkey(V.y,V.m),M=mon(k),h='';
-  h+='<div class="top"><div class="lh"><div class="ym">'+V.y+' . '+pad(V.m+1)+'</div><button class="tagbtn" data-act="openTags">태그</button></div><div class="nav"><button data-act="prev" aria-label="이전 달">&#8249;</button><button class="td" data-act="today">오늘</button><button data-act="next" aria-label="다음 달">&#8250;</button></div></div>';
   if(S.sample)h+='<div class="sample"><span>예시 데이터가 들어 있어요. 이 기기에만 저장돼요.</span><button data-act="clearSample">비우기</button></div>';
   h+='<div class="intent'+(M.t?'':' empty')+'" data-act="editIntent" role="button" tabindex="0"><div class="lab">Monthly Intention</div><h1 data-src="i:'+k+':t">'+(M.t?rich('i:'+k+':t',M.t):'이번 달의 컨셉을 정해보세요')+'</h1>'+(M.d?'<p data-src="i:'+k+':d">'+rich('i:'+k+':d',M.d)+'</p>':'')+'</div>';
   h+='<div class="sets">'+['books','focus','exp'].map(function(kd){var n=M[kd].length;return '<button data-act="openSet" data-k="'+kd+'"><b>'+pad(n)+'</b><span>'+KINDS[kd].name+'</span></button>'}).join('')+'</div>';
   var ft=tagOf(V.filter);
   if(ft)h+='<div class="tagbar"><button class="chip on" style="--c:'+ft.color+'" data-act="filterAll" aria-label="모아보기 끄기"><i></i>'+esc(ft.name)+' &#10005;</button></div>';
+  h+='<div class="calbar"><div class="ym">'+V.y+' . '+pad(V.m+1)+'</div><div class="nav"><button class="tagbtn" data-act="openTags">태그</button><button data-act="prev" aria-label="이전 달">&#8249;</button><button class="td" data-act="today">오늘</button><button data-act="next" aria-label="다음 달">&#8250;</button></div></div>';
   h+='<div class="dow">'+DOW.map(function(d){return '<span>'+d+'</span>'}).join('')+'</div><div class="grid">';
   var first=new Date(V.y,V.m,1).getDay(),total=Math.ceil((first+lastDay(V.y,V.m))/7)*7;
   for(var i=0;i<total;i++){
