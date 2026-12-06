@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261207-0530">
+<meta name="app-build" content="20261207-0540">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -952,7 +952,7 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
     if(!st)return;
     var s0=st;
     if(s0.drag){
-      var t=e.changedTouches[0],outMode=s0.mode==='out',outside=outMode&&isOut(t.clientY),g=outMode?null:grpAt(t.clientX,t.clientY),id=s0.id,gid=g?g.dataset.id:null,ghost=gh,src=s0.el;
+      var t=e.changedTouches[0],outMode=s0.mode==='out',outside=outMode&&isOut(t.clientY),g=outMode?null:grpAt(t.clientX,t.clientY),ogid=s0.el?s0.el.dataset.g:'',id=s0.id,gid=g?g.dataset.id:null,ghost=gh,src=s0.el;
       /* 놓는 순간: 점이 분류 칩 안으로 빨려 들어가거나, 못 넣으면 제자리로 돌아간다 */
       clearTimeout(tm);cancelAnimationFrame(raf);cancelAnimationFrame(fr);raf=0;fr=0;mv=null;st=null;gh=null;document.body.classList.remove('chipdrag');
       var tgt=(g||src).getBoundingClientRect(),tx=tgt.left+tgt.width/2,ty=tgt.top+tgt.height/2,gx=t.clientX,gy=t.clientY-34;
@@ -967,10 +967,18 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
           var mb=nc.closest('.tagbar'),mr=mb.getBoundingClientRect(),c0=nc.getBoundingClientRect();
           if(c0.right>mr.right-8||c0.left<mr.left)mb.scrollLeft+=c0.left-mr.left-24;
           nc.style.opacity='0';
-          var cr=nc.getBoundingClientRect(),ex=cr.left+cr.width/2,ey=cr.top+cr.height/2;
-          var land=function(){if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);nc.style.opacity='';nc.classList.add('pop');setTimeout(function(){nc.classList.remove('pop')},450)};
-          if(ghost&&ghost.animate)ghost.animate([{transform:PP(gx,gy,0,1)},{transform:PP((gx+ex)/2,(gy+ey)/2-34,7,1.08),offset:.5},{transform:PP(ex,ey,0,1)}],{duration:560,easing:'cubic-bezier(.45,.05,.3,1)',fill:'forwards'}).onfinish=land;
-          else land();
+          var dc=nc.querySelector('i'),dr=(dc||nc).getBoundingClientRect(),ex=dr.left+dr.width/2,ey=dr.top+dr.height/2,tgc=tagOf(id);
+          var gp=document.querySelector('.tagbar .chip.grp[data-id="'+ogid+'"]');
+          if(gp&&gp.animate)gp.animate([{scale:1},{scale:.94,offset:.25},{scale:1}],{duration:260,easing:'cubic-bezier(.3,1.5,.5,1)'});
+          var land=function(){nc.style.opacity='';if(nc.animate)nc.animate([{opacity:0,scale:.6},{opacity:1,scale:1.08,offset:.6},{opacity:1,scale:1}],{duration:320,easing:'cubic-bezier(.3,1.4,.5,1)'})};
+          if(ghost&&ghost.animate){
+            var dot=document.createElement('span');
+            dot.style.cssText='position:fixed;left:0;top:0;width:10px;height:10px;border-radius:50%;z-index:50;pointer-events:none;will-change:transform;background:'+(tgc?tgc.color:'var(--ink)');
+            document.body.appendChild(dot);
+            var D1=function(x,y,sc){return 'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+sc+')'};
+            ghost.animate([{opacity:1,transform:PP(gx,gy,0,1)},{opacity:0,transform:PP(gx,gy,0,.7)}],{duration:160,easing:'ease-in',fill:'forwards'});
+            dot.animate([{transform:D1(gx,gy,1)},{transform:D1((gx+ex)/2,(gy+ey)/2-8,1.2),offset:.5},{transform:D1(ex,ey,1)}],{duration:340,easing:'cubic-bezier(.5,0,.9,.4)',fill:'forwards'}).onfinish=function(){if(dot.parentNode)dot.parentNode.removeChild(dot);if(ghost.parentNode)ghost.parentNode.removeChild(ghost);land()};
+          }else{if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);land()}
         }else if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
         return;
       }
