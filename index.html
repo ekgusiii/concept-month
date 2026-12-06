@@ -146,6 +146,11 @@ textarea{resize:vertical;min-height:64px}
 .cdot[data-act=pickColor]:not(.base){transition:transform .12s ease,opacity .12s}
 .cdot[data-act=pickColor]:not(.base):active{transform:scale(1.18)}
 .cdot.lift{opacity:.25;transform:scale(.8)}
+.tagbar .chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.tagbar .chip.hold{transform:scale(1.08);transition:transform .12s}
+.tagbar .chip.lift{opacity:.3}
+.tagbar .chip.grp.over{outline:2px solid var(--ink);outline-offset:2px;transform:scale(1.08)}
+.tdg.chipg{width:auto;height:auto;margin:0;border-radius:999px;padding:6px 12px;background:var(--bg);color:var(--ink);font-size:13px;white-space:nowrap;border:1px solid var(--ink);transform:translate(-50%,-140%)}
 .tdg{position:fixed;z-index:50;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.35);animation:tdgIn .12s ease-out}
 @keyframes tdgIn{from{transform:scale(.6);opacity:.4}to{transform:scale(1);opacity:1}}
 body.dragging .zn{border-color:var(--ink);border-style:dashed}
@@ -828,6 +833,46 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
     }else st=null;
   },{passive:true});
   document.addEventListener('touchcancel',function(){stop()},{passive:true});
+})();
+
+/* 홈: 태그 칩을 길게 눌러서 분류(부모) 칩으로 끌어 넣기 */
+(function(){
+  var st=null,gh=null,tm=0,raf=0,fx=0;
+  function bar(){return document.querySelector('.tagbar')}
+  function grpAt(x,y){if(gh)gh.style.display='none';var el=document.elementFromPoint(x,y);if(gh)gh.style.display='';var c=el&&el.closest?el.closest('.chip.grp[data-act=filterGroup]'):null;return c}
+  function clr(){[].slice.call(document.querySelectorAll('.tagbar .chip.over')).forEach(function(c){c.classList.remove('over')})}
+  function auto(){raf=0;if(!st||!st.drag)return;var b=bar();if(!b)return;var r=b.getBoundingClientRect(),sp=0;if(fx<r.left+50)sp=-8;else if(fx>r.right-50)sp=8;if(sp){b.scrollLeft+=sp;raf=requestAnimationFrame(auto)}}
+  function stop(){clearTimeout(tm);cancelAnimationFrame(raf);raf=0;if(st&&st.el)st.el.classList.remove('hold','lift');if(gh&&gh.parentNode)gh.parentNode.removeChild(gh);gh=null;st=null;clr()}
+  document.addEventListener('touchstart',function(e){
+    var c=e.target.closest&&e.target.closest('.tagbar .chip.tg[data-act=filter]');
+    if(!c||e.touches.length!==1)return;
+    var t=tagOf(c.dataset.id);if(!t||t.base)return;
+    var t0=e.touches[0];st={el:c,id:c.dataset.id,x:t0.clientX,y:t0.clientY,drag:false};
+    tm=setTimeout(function(){if(!st)return;st.drag=true;c.classList.add('lift');gh=document.createElement('div');gh.className='tdg chipg';gh.textContent=c.textContent;gh.style.left=st.x+'px';gh.style.top=st.y+'px';document.body.appendChild(gh);try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}},260);
+    c.classList.add('hold');
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!st)return;var t=e.touches[0];
+    if(!st.drag){if(Math.abs(t.clientX-st.x)>8||Math.abs(t.clientY-st.y)>8)stop();return}
+    e.preventDefault();fx=t.clientX;
+    gh.style.left=t.clientX+'px';gh.style.top=t.clientY+'px';
+    clr();var g=grpAt(t.clientX,t.clientY-20);if(g)g.classList.add('over');
+    if(!raf)raf=requestAnimationFrame(auto);
+  },{passive:false});
+  document.addEventListener('touchend',function(e){
+    if(!st)return;
+    if(st.drag){
+      var t=e.changedTouches[0],g=grpAt(t.clientX,t.clientY-20),id=st.id;
+      stop();
+      if(g)moveTag(id,g.dataset.id);
+      render();renderSheet();
+      var kill=function(ev){ev.stopPropagation();ev.preventDefault()};
+      document.addEventListener('click',kill,{capture:true,once:true});
+      setTimeout(function(){document.removeEventListener('click',kill,true)},400);
+    }else stop();
+  },{passive:true});
+  document.addEventListener('touchcancel',function(){stop()},{passive:true});
+  document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('.tagbar .chip'))e.preventDefault()});
 })();
 document.addEventListener('input',function(e){
   var el=e.target,bd=el.dataset&&el.dataset.bind;if(!bd)return;
