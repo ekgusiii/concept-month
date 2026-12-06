@@ -139,6 +139,8 @@ textarea{resize:vertical;min-height:64px}
 .ci{display:flex;flex-direction:column;align-items:center;gap:4px;width:62px}
 .cdot{width:30px;height:30px;border-radius:50%;background:var(--c);cursor:grab;flex:none;padding:0;border:0}
 .cdot:active{cursor:grabbing}
+.cdot[data-act=pickColor]:not(.base){touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tdg{position:fixed;z-index:50;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3);opacity:.9}
 .cdot.base{cursor:default;box-shadow:inset 0 0 0 2px var(--bg);outline:1.5px solid var(--c);outline-offset:2px}
 .cdot.base:active{cursor:default}
 .cdot.base.sel{box-shadow:inset 0 0 0 2px var(--bg),0 0 0 4px var(--bg),0 0 0 5.5px var(--ink);outline:0}
@@ -651,7 +653,7 @@ function renderSheet(){
     h=shell(K.name,h);
   }else if(s.kind==='tags'){
     var gs=S.groups||[],pk=tagOf(V.pick)?V.pick:null;V.pick=pk;
-    var item=function(t){return '<div class="ci"><button class="cdot'+(pk===t.id?' sel':'')+(t.base?' base':'')+'" style="--c:'+t.color+'"'+(t.base?' title="기본 색 (고정)"':' draggable="true"')+' data-act="pickColor" data-id="'+t.id+'" data-g="'+(t.group||'')+'" aria-label="'+esc(t.name)+'"></button><input class="tn cn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="색 이름"></div>'};
+    var item=function(t){return '<div class="ci"><button class="cdot'+(pk===t.id?' sel':'')+(t.base?' base':'')+'" style="--c:'+t.color+'"'+(t.base?' title="기본 색 (고정)"':(TOUCH?'':' draggable="true"'))+' data-act="pickColor" data-id="'+t.id+'" data-g="'+(t.group||'')+'" aria-label="'+esc(t.name)+'"></button><input class="tn cn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="색 이름"></div>'};
     var zone=function(g,body){return '<div class="zn'+(g?' gz':'')+(pk?' tgt':'')+'" data-zone="'+g+'" data-act="dropHere" data-g="'+g+'">'+body+'</div>'};
     h='<p class="hint">새로 만든 색을 끌어서 분류에 놓아요. 폰에서는 색을 누르고 분류 칸을 눌러요. 테두리가 있는 색은 기본 색이라 고정돼요.</p>';
     if(pk){var pt=tagOf(pk);h+='<div class="pickbar"><i style="--c:'+pt.color+'"></i><span class="tx">'+esc(pt.name)+'</span><button class="mini" data-act="pickFilter" data-id="'+pk+'">모아보기</button>'+(pt.base?'':'<button class="mini" data-act="rmTag" data-id="'+pk+'">삭제</button>')+'<button class="mini" data-act="unpick">선택 해제</button></div>'}
@@ -782,6 +784,38 @@ document.addEventListener('dragstart',function(e){var d=e.target.closest&&e.targ
 document.addEventListener('dragend',function(){dragId=null;document.body.classList.remove('dragging');clearOver()});
 document.addEventListener('dragover',function(e){var z=dragId&&e.target.closest&&e.target.closest('[data-zone]');if(!z)return;e.preventDefault();e.dataTransfer.dropEffect='move';if(!z.classList.contains('over')){clearOver();z.classList.add('over')}});
 document.addEventListener('drop',function(e){var z=dragId&&e.target.closest&&e.target.closest('[data-zone]');if(!z)return;e.preventDefault();var id=dragId;dragId=null;document.body.classList.remove('dragging');moveTag(id,z.dataset.zone);render();renderSheet()});
+
+/* 폰: 색 점을 손가락으로 끌어서 분류 칸에 놓기 */
+(function(){
+  var st=null,gh=null;
+  function zoneAt(x,y){if(gh)gh.style.display='none';var el=document.elementFromPoint(x,y);if(gh)gh.style.display='';return el&&el.closest?el.closest('[data-zone]'):null}
+  function stop(){if(gh&&gh.parentNode)gh.parentNode.removeChild(gh);gh=null;st=null;document.body.classList.remove('dragging');clearOver()}
+  document.addEventListener('touchstart',function(e){
+    var d=e.target.closest&&e.target.closest('.cdot[data-act=pickColor]:not(.base)');
+    if(!d||e.touches.length!==1){st=null;return}
+    var t=e.touches[0];st={id:d.dataset.id,x:t.clientX,y:t.clientY,moved:false,c:getComputedStyle(d).backgroundColor};
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!st)return;var t=e.touches[0];
+    if(!st.moved){if(Math.abs(t.clientX-st.x)<8&&Math.abs(t.clientY-st.y)<8)return;st.moved=true;gh=document.createElement('div');gh.className='tdg';gh.style.background=st.c;document.body.appendChild(gh);document.body.classList.add('dragging')}
+    e.preventDefault();
+    gh.style.left=t.clientX+'px';gh.style.top=t.clientY+'px';
+    var z=zoneAt(t.clientX,t.clientY);clearOver();if(z)z.classList.add('over');
+  },{passive:false});
+  document.addEventListener('touchend',function(e){
+    if(!st)return;
+    if(st.moved){
+      var t=e.changedTouches[0],z=zoneAt(t.clientX,t.clientY),id=st.id;
+      stop();
+      if(z)moveTag(id,z.dataset.zone);
+      render();renderSheet();
+      var kill=function(ev){ev.stopPropagation();ev.preventDefault()};
+      document.addEventListener('click',kill,{capture:true,once:true});
+      setTimeout(function(){document.removeEventListener('click',kill,true)},400);
+    }else st=null;
+  },{passive:true});
+  document.addEventListener('touchcancel',function(){stop()},{passive:true});
+})();
 document.addEventListener('input',function(e){
   var el=e.target,bd=el.dataset&&el.dataset.bind;if(!bd)return;
   if(bd==='draft'){adj('b',V.draft,el.value);V.draft=el.value;mirs()}
