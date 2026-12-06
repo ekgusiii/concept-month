@@ -175,7 +175,7 @@ function render(){
   if(S.sample)h+='<div class="sample"><span>예시 데이터가 들어 있어요. 이 기기에만 저장돼요.</span><button data-act="clearSample">비우기</button></div>';
   h+='<button class="intent'+(M.t?'':' empty')+'" data-act="editIntent"><div class="lab">Monthly Intention</div><h1>'+(M.t?esc(M.t):'이번 달의 컨셉을 정해보세요')+'</h1>'+(M.d?'<p>'+esc(M.d)+'</p>':'')+'</button>';
   h+='<div class="sets">'+['books','focus','exp'].map(function(kd){var n=M[kd].length;return '<button data-act="openSet" data-k="'+kd+'"><b>'+pad(n)+'</b><span>'+KINDS[kd].name+'</span></button>'}).join('')+'</div>';
-  h+='<div class="tagbar">'+S.tags.map(function(t){return '<button class="chip'+(V.filter===t.id?' on':'')+'" style="--c:'+t.color+'" data-act="filter" data-id="'+t.id+'"><i></i>'+esc(t.name)+'</button>'}).join('')+'<button class="chip ghost" data-act="openTags">'+(S.tags.length?'태그 관리':'+ 태그 만들기')+'</button></div>';
+  h+='<div class="tagbar"><button class="chip'+(V.filter?'':' on')+'" data-act="filterAll">전체</button>'+S.tags.map(function(t){return '<button class="chip'+(V.filter===t.id?' on':'')+'" style="--c:'+t.color+'" data-act="filter" data-id="'+t.id+'"><i></i>'+esc(t.name)+'</button>'}).join('')+'<button class="chip ghost" data-act="openTags">'+(S.tags.length?'태그 관리':'+ 태그 만들기')+'</button></div>';
   h+='<div class="dow">'+DOW.map(function(d){return '<span>'+d+'</span>'}).join('')+'</div><div class="grid">';
   var first=new Date(V.y,V.m,1).getDay(),total=Math.ceil((first+lastDay(V.y,V.m))/7)*7;
   for(var i=0;i<total;i++){
@@ -273,6 +273,7 @@ var A={
   prev:function(){go(-1)},next:function(){go(1)},
   today:function(){V.y=now.getFullYear();V.m=now.getMonth();V.sel=TODAY;V.filter=null},
   sel:function(b){V.sel=b.dataset.d;var p=V.sel.split('-');V.y=+p[0];V.m=+p[1]-1;if(V.editing)resetForm()},
+  filterAll:function(){V.filter=null},
   filter:function(b){V.filter=V.filter===b.dataset.id?null:b.dataset.id},
   ftype:function(b){V.type=b.dataset.t},
   ftag:function(b){var i=V.ftags.indexOf(b.dataset.id);if(i>-1)V.ftags.splice(i,1);else V.ftags.push(b.dataset.id)},
