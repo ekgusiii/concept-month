@@ -226,7 +226,7 @@ function render(){
     var es=entriesOn(ds).filter(passes);
     var cls='cell'+(out?' out':'')+(ds===TODAY?' today':'')+(ds===V.sel?' sel':'')+(dt.getDay()===0?' sun':'')+(V.filter&&!es.length&&!out?' dim':'');
     h+='<button class="'+cls+'" data-act="sel" data-d="'+ds+'"><span class="dn">'+dt.getDate()+'</span>';
-    es.slice(0,3).forEach(function(e){var t=tagOf(e.tags[0]);h+='<div class="ev'+(e.type==='note'?' note':'')+(e.done?' done':'')+'" style="'+(t?'--c:'+t.color:'')+'">'+esc(etitle(e))+'</div>'});
+    es.slice(0,3).forEach(function(e){var t=tagOf(e.tags[0]);h+='<div class="ev'+(e.type==='note'?' note':'')+(e.done?' done':'')+'" style="'+(t?'--c:'+t.color:'')+'">'+view(etSrc(e),etitle(e))+'</div>'});
     if(es.length>3)h+='<div class="more">+'+(es.length-3)+'</div>';
     h+='</button>';
   }
@@ -236,6 +236,12 @@ function render(){
   var ld=lastDay(V.y,V.m),isNear=(V.y===now.getFullYear()&&V.m===now.getMonth()&&now.getDate()>=ld-2);
   h+='<div class="foot"><p>'+(isNear?'이번 달이 곧 끝나요.':'한 달이 끝나면 정리하고 다음 달을 준비해요.')+'</p><button class="btn'+(isNear?'':' line')+'" data-act="openReset">MONTHLY RESET</button></div>';
   $app.innerHTML=h;
+}
+function view(src,text){
+  var hs=S.hls.filter(function(h){return h.src===src&&text.slice(h.start,h.end)===h.text}).sort(function(a,b){return a.start-b.start});
+  var out='',pos=0;
+  hs.forEach(function(h){if(h.start<pos)return;out+=esc(text.slice(pos,h.start))+'<mark style="--c:'+hlColor(h)+'">'+esc(h.text)+'</mark>';pos=h.end});
+  return out+esc(text.slice(pos));
 }
 function richTag(src,text,tid){
   var hs=S.hls.filter(function(h){return h.src===src&&h.tag===tid&&text.slice(h.start,h.end)===h.text}).sort(function(a,b){return a.start-b.start});
@@ -297,14 +303,24 @@ function srcEl(n){var el=n.nodeType===1?n:n.parentElement;return el?el.closest('
 function rectOf(rc){return {top:rc.top,bottom:rc.bottom,left:rc.left,width:rc.width}}
 function curSel(){
   var sel=window.getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount)return null;
-  var r=sel.getRangeAt(0),a=srcEl(r.startContainer),b=srcEl(r.endContainer);
-  if(!a||a!==b)return null;
-  var pre=document.createRange();pre.selectNodeContents(a);pre.setEnd(r.startContainer,r.startOffset);
-  var st=pre.toString().length,raw=r.toString(),lead=raw.length-raw.replace(/^\s+/,'').length,t=raw.trim();
-  if(!t)return null;
-  st+=lead;var en=st+t.length,src=a.dataset.src;
-  if(getText(src).slice(st,en)!==t)return null;
-  return {mode:'create',src:src,start:st,end:en,text:t,open:false,rect:rectOf(r.getBoundingClientRect())};
+  var r=sel.getRangeAt(0),a=srcEl(r.startContainer),b=srcEl(r.endContainer),els;
+  if(a&&a===b)els=[a];
+  else els=[].slice.call(document.querySelectorAll('[data-src]')).filter(function(el){return r.intersectsNode(el)});
+  var parts=[];
+  els.forEach(function(el){
+    var rr=document.createRange();rr.selectNodeContents(el);
+    if(r.compareBoundaryPoints(Range.START_TO_START,rr)>0)rr.setStart(r.startContainer,r.startOffset);
+    if(r.compareBoundaryPoints(Range.END_TO_END,rr)<0)rr.setEnd(r.endContainer,r.endOffset);
+    var pre=document.createRange();pre.selectNodeContents(el);pre.setEnd(rr.startContainer,rr.startOffset);
+    var st=pre.toString().length,raw=rr.toString(),lead=raw.length-raw.replace(/^\s+/,'').length,t=raw.trim();
+    if(!t)return;
+    st+=lead;var en=st+t.length,src=el.dataset.src;
+    if(getText(src).slice(st,en)!==t)return;
+    parts.push({src:src,start:st,end:en,text:t});
+  });
+  if(!parts.length)return null;
+  var f=parts[0];
+  return {mode:'create',src:f.src,start:f.start,end:f.end,text:f.text,parts:parts,open:false,rect:rectOf(r.getBoundingClientRect())};
 }
 function pal(cur){return MC.map(function(c){return '<button class="pd2'+(cur===c[1]?' on':'')+'" style="--c:'+c[1]+'" data-m="color" data-c="'+c[1]+'" aria-label="'+c[0]+'"></button>'}).join('')}
 var picking=false;
@@ -363,10 +379,12 @@ function applyHl(tagId,cc){
     if(tag&&V.ftags.indexOf(tag.id)<0)V.ftags.push(tag.id);
     hideMenu();render();return;
   }
-  if(getText(p.src).slice(p.start,p.end)!==p.text){hideMenu();return}
-  S.hls=subtract(S.hls,function(h){return h.src===p.src},p.start,p.end,getText(p.src));
-  S.hls.push({id:uid(),src:p.src,start:p.start,end:p.end,text:p.text,tag:tid,color:col});
-  if(tag)attach(p.src,tag.id);
+  (p.parts||[{src:p.src,start:p.start,end:p.end,text:p.text}]).forEach(function(q){
+    if(getText(q.src).slice(q.start,q.end)!==q.text)return;
+    S.hls=subtract(S.hls,function(h){return h.src===q.src},q.start,q.end,getText(q.src));
+    S.hls.push({id:uid(),src:q.src,start:q.start,end:q.end,text:q.text,tag:tid,color:col});
+    if(tag)attach(q.src,tag.id);
+  });
   var g=window.getSelection();if(g)g.removeAllRanges();
   hideMenu();save();render();renderSheet();
 }
@@ -488,15 +506,15 @@ function resetSheet(){
   var R=V.reset,k=mkey(V.y,V.m),M=mon(k),h='<div class="steps">'+[1,2,3,4].map(function(n){return '<span class="'+(n<=R.step?'on':'')+'"></span>'}).join('')+'</div>';
   var titles=['1 · REVIEW','2 · CLEAN UP','3 · CARRY OVER','4 · NEW MONTH'];
   if(R.step===1){
-    h+='<div><div class="lab">Monthly Intention</div><div style="font-size:24px;font-weight:800;text-transform:uppercase;line-height:1.05;margin-top:4px">'+esc(M.t||'—')+'</div><p class="hint">'+esc(M.d)+'</p></div>';
-    ['books','focus','exp'].forEach(function(kd){h+='<div><div class="lab">'+KINDS[kd].name+'</div><div>'+(M[kd].length?M[kd].map(esc).join(' · '):'<span class="hint">없음</span>')+'</div></div>'});
+    h+='<div><div class="lab">Monthly Intention</div><div data-src="i:'+k+':t" style="font-size:24px;font-weight:800;text-transform:uppercase;line-height:1.05;margin-top:4px">'+(M.t?rich('i:'+k+':t',M.t):'—')+'</div><p class="hint" data-src="i:'+k+':d">'+rich('i:'+k+':d',M.d||'')+'</p></div>';
+    ['books','focus','exp'].forEach(function(kd){h+='<div><div class="lab">'+KINDS[kd].name+'</div><div>'+(M[kd].length?M[kd].map(function(x,i){return '<span data-src="s:'+k+':'+kd+':'+i+'">'+rich('s:'+k+':'+kd+':'+i,x)+'</span>'}).join(' · '):'<span class="hint">없음</span>')+'</div></div>'});
     h+='<div class="lab">태그별 기록</div>';
     var any=false;S.tags.forEach(function(t){var n=S.entries.filter(function(e){return e.date.indexOf(k)===0&&e.tags.indexOf(t.id)>-1}).length;if(n){any=true;h+='<div class="cnt"><span class="pill" style="--c:'+t.color+'"><i></i>'+esc(t.name)+'</span><b>'+n+'</b></div>'}});
     if(!any)h+='<div class="none">이번 달 태그 기록이 없어요.</div>';
   }else if(R.step===2){
     var u=unfinished(k);h+='<p class="hint">끝나지 않은 일정이에요. 완료하거나 지워요.</p>';
     if(!u.length)h+='<div class="none">정리할 일정이 없어요.</div>';
-    u.forEach(function(e){h+='<div class="li"><div class="tx">'+esc(etitle(e))+'<div class="hint">'+Number(e.date.slice(5,7))+'/'+Number(e.date.slice(8))+'</div></div><button class="mini" data-act="rDone" data-id="'+e.id+'">완료</button><button class="mini" data-act="rDel" data-id="'+e.id+'">삭제</button></div>'});
+    u.forEach(function(e){h+='<div class="li"><div class="tx"><span data-src="'+etSrc(e)+'">'+rich(etSrc(e),etitle(e))+'</span><div class="hint">'+Number(e.date.slice(5,7))+'/'+Number(e.date.slice(8))+'</div></div><button class="mini" data-act="rDone" data-id="'+e.id+'">완료</button><button class="mini" data-act="rDel" data-id="'+e.id+'">삭제</button></div>'});
   }else if(R.step===3){
     var u2=unfinished(k);h+='<p class="hint">다음 달에도 이어갈 것만 골라요. 고르지 않으면 이월되지 않아요.</p>';
     if(u2.length)h+='<div class="lab">일정</div>';
@@ -512,6 +530,7 @@ function resetSheet(){
 
 /* actions */
 function go(dm){V.m+=dm;if(V.m<0){V.m=11;V.y--}if(V.m>11){V.m=0;V.y++}V.sel=dstr(V.y,V.m,1);V.filter=null}
+function etSrc(e){return e.title?'e:'+e.id+':t':'e:'+e.id}
 function etitle(e){return e.title||(e.text||'').split('\n')[0]}
 function resetForm(){V.dh=[];V.dtitle='';V.draft='';V.ftags=[];V.editing=null}
 var A={
