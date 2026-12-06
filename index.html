@@ -99,6 +99,11 @@ textarea{resize:vertical;min-height:64px}
 .btn.line{background:none;color:var(--ink);border:1px solid var(--ink)}
 .btn.sm{padding:6px 12px;font-size:13px}
 .btns{display:flex;gap:8px}
+.lh{display:flex;align-items:baseline;gap:14px}
+.tagbtn{font-size:12px;color:var(--mute);padding:2px 0}
+.tagbtn:hover{color:var(--ink);text-decoration:underline}
+.tn{border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;padding:4px 0}
+.tn:focus{border-bottom-color:var(--ink);outline:none}
 .gather{margin-top:28px;border-top:1px solid var(--ink);padding-top:14px}
 .gather h3{margin:0 0 4px;font-size:16px}
 .gd{font-size:12px;color:var(--mute);margin-top:12px;font-variant-numeric:tabular-nums}
@@ -203,11 +208,12 @@ function lastDay(y,m){return new Date(y,m+1,0).getDate()}
 
 function render(){
   var k=mkey(V.y,V.m),M=mon(k),h='';
-  h+='<div class="top"><div class="ym">'+V.y+' . '+pad(V.m+1)+'</div><div class="nav"><button data-act="prev" aria-label="이전 달">&#8249;</button><button class="td" data-act="today">오늘</button><button data-act="next" aria-label="다음 달">&#8250;</button></div></div>';
+  h+='<div class="top"><div class="lh"><div class="ym">'+V.y+' . '+pad(V.m+1)+'</div><button class="tagbtn" data-act="openTags">태그</button></div><div class="nav"><button data-act="prev" aria-label="이전 달">&#8249;</button><button class="td" data-act="today">오늘</button><button data-act="next" aria-label="다음 달">&#8250;</button></div></div>';
   if(S.sample)h+='<div class="sample"><span>예시 데이터가 들어 있어요. 이 기기에만 저장돼요.</span><button data-act="clearSample">비우기</button></div>';
   h+='<div class="intent'+(M.t?'':' empty')+'" data-act="editIntent" role="button" tabindex="0"><div class="lab">Monthly Intention</div><h1 data-src="i:'+k+':t">'+(M.t?rich('i:'+k+':t',M.t):'이번 달의 컨셉을 정해보세요')+'</h1>'+(M.d?'<p data-src="i:'+k+':d">'+rich('i:'+k+':d',M.d)+'</p>':'')+'</div>';
   h+='<div class="sets">'+['books','focus','exp'].map(function(kd){var n=M[kd].length;return '<button data-act="openSet" data-k="'+kd+'"><b>'+pad(n)+'</b><span>'+KINDS[kd].name+'</span></button>'}).join('')+'</div>';
-  h+='<div class="tagbar"><button class="chip'+(V.filter?'':' on')+'" data-act="filterAll">전체</button>'+S.tags.map(function(t){return '<button class="chip'+(V.filter===t.id?' on':'')+'" style="--c:'+t.color+'" data-act="filter" data-id="'+t.id+'"><i></i>'+esc(t.name)+'</button>'}).join('')+'<button class="chip ghost" data-act="openTags">'+(S.tags.length?'태그 관리':'+ 태그 만들기')+'</button></div>';
+  var ft=tagOf(V.filter);
+  if(ft)h+='<div class="tagbar"><button class="chip on" style="--c:'+ft.color+'" data-act="filterAll" aria-label="모아보기 끄기"><i></i>'+esc(ft.name)+' &#10005;</button></div>';
   h+='<div class="dow">'+DOW.map(function(d){return '<span>'+d+'</span>'}).join('')+'</div><div class="grid">';
   var first=new Date(V.y,V.m,1).getDay(),total=Math.ceil((first+lastDay(V.y,V.m))/7)*7;
   for(var i=0;i<total;i++){
@@ -221,9 +227,35 @@ function render(){
   }
   h+='</div>';
   h+=dayPanel();
+  if(V.filter)h+=gather();
   var ld=lastDay(V.y,V.m),isNear=(V.y===now.getFullYear()&&V.m===now.getMonth()&&now.getDate()>=ld-2);
   h+='<div class="foot"><p>'+(isNear?'이번 달이 곧 끝나요.':'한 달이 끝나면 정리하고 다음 달을 준비해요.')+'</p><button class="btn'+(isNear?'':' line')+'" data-act="openReset">MONTHLY RESET</button></div>';
   $app.innerHTML=h;
+}
+function richTag(src,text,tid){
+  var hs=S.hls.filter(function(h){return h.src===src&&h.tag===tid&&text.slice(h.start,h.end)===h.text}).sort(function(a,b){return a.start-b.start});
+  var out='',pos=0;
+  hs.forEach(function(h){if(h.start<pos)return;out+=esc(text.slice(pos,h.start))+'<mark style="--c:'+hlColor(h)+'">'+esc(h.text)+'</mark>';pos=h.end});
+  return out+esc(text.slice(pos));
+}
+function gather(){
+  var t=tagOf(V.filter),k=mkey(V.y,V.m);if(!t)return '';
+  var M=mon(k),rows='',n=0;
+  var srcs=[['컨셉','i:'+k+':t',M.t],['컨셉','i:'+k+':d',M.d]];
+  ['books','focus','exp'].forEach(function(kd){M[kd].forEach(function(x,i){srcs.push([{books:'책',focus:'집중',exp:'실험'}[kd],'s:'+k+':'+kd+':'+i,x])})});
+  (M.bmemo||[]).forEach(function(x,i){if(x)srcs.push(['책','s:'+k+':bmemo:'+i,x])});
+  srcs.forEach(function(r){
+    if(!r[2]||!S.hls.some(function(h){return h.src===r[1]&&h.tag===t.id}))return;
+    var html=richTag(r[1],r[2],t.id);if(html.indexOf('<mark')<0)return;
+    n++;rows+='<div class="row"><span class="kind">'+r[0]+'</span><div class="tx">'+html+'</div></div>';
+  });
+  var es=S.entries.filter(function(e){return e.date.indexOf(k)===0&&e.tags.indexOf(t.id)>-1}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}),last='';
+  es.forEach(function(e){
+    n++;
+    if(e.date!==last){rows+='<div class="gd">'+Number(e.date.slice(5,7))+'월 '+Number(e.date.slice(8))+'일</div>';last=e.date}
+    rows+='<div class="row'+(e.done?' done':'')+'"><span class="kind">'+(e.type==='event'?'일정':'기록')+'</span><div class="tx">'+(e.title?'<div class="et">'+richTag('e:'+e.id+':t',e.title,t.id)+'</div>':'')+(e.text?'<div class="eb">'+richTag('e:'+e.id,e.text,t.id)+'</div>':'')+'</div></div>';
+  });
+  return '<div class="gather"><h3><span class="pill" style="--c:'+t.color+'"><i></i></span> '+esc(t.name)+' 모아보기 ('+n+')</h3>'+(n?rows:'<div class="none">이번 달에 이 태그가 붙은 곳이 없어요.</div>')+'</div>';
 }
 function dayPanel(){
   var d=new Date(V.sel+'T00:00:00'),es=entriesOn(V.sel),h='<div class="day"><div class="lab">'+DOW[d.getDay()]+'요일</div><h2>'+(d.getMonth()+1)+'월 '+d.getDate()+'일</h2>';
@@ -425,7 +457,7 @@ function renderSheet(){
     if(list.length<K.max)h+='<input id="s-in" placeholder="'+K.ph+'">'+(s.k==='books'?'<input id="s-memo" placeholder="적용하고 싶은 내용 (선택)">':'')+'<button class="btn" data-act="addSet">추가</button>';else h+='<p class="hint">최대 '+K.max+'개까지 정할 수 있어요.</p>';
     h=shell(K.name,h);
   }else if(s.kind==='tags'){
-    h='<p class="hint">월간 설정에서 태그를 만들고, 색은 점을 눌러 바꿔요.</p>'+(S.tags.length?S.tags.map(function(t){return '<div class="li"><button class="dot" style="--c:'+t.color+'" data-act="cycleColor" data-id="'+t.id+'" aria-label="색 바꾸기"></button><div class="tx">'+esc(t.name)+'</div><button class="mini" data-act="rmTag" data-id="'+t.id+'">삭제</button></div>'}).join(''):'<div class="none">태그가 없어요.</div>');
+    h='<p class="hint">색 하나에 태그 하나예요. 점을 누르면 색이 바뀌고, 이름은 눌러서 고쳐요.</p>'+(S.tags.length?S.tags.map(function(t){return '<div class="li"><button class="dot" style="--c:'+t.color+'" data-act="cycleColor" data-id="'+t.id+'" aria-label="색 바꾸기"></button><input class="tn tx" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="태그 이름"><button class="mini" data-act="pickFilter" data-id="'+t.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+t.id+'">삭제</button></div>'}).join(''):'<div class="none">태그가 없어요.</div>');
     var names=S.tags.map(function(t){return t.name}),sug=[M.t].concat(M.books,M.focus,M.exp).filter(function(x){return x&&names.indexOf(x)<0&&x.length<=14});
     if(sug.length)h+='<div class="fl">이번 달 설정에서 만들기</div><div class="tagpick">'+sug.map(function(x){return '<button class="chip ghost" data-act="sugTag" data-n="'+esc(x)+'">+ '+esc(x)+'</button>'}).join('')+'</div>';
     var usedC=S.tags.map(function(t){return t.color}),free=PAL.filter(function(c){return usedC.indexOf(c)<0});
@@ -474,6 +506,7 @@ var A={
   today:function(){V.y=now.getFullYear();V.m=now.getMonth();V.sel=TODAY;V.filter=null},
   sel:function(b){V.sel=b.dataset.d;var p=V.sel.split('-');V.y=+p[0];V.m=+p[1]-1;if(V.editing)resetForm()},
   filterAll:function(){V.filter=null},
+  pickFilter:function(b){V.filter=b.dataset.id;V.sheet=null},
   filter:function(b){V.filter=V.filter===b.dataset.id?null:b.dataset.id},
   ftype:function(b){V.type=b.dataset.t},
   ftag:function(b){var id=b.dataset.id,i=V.ftags.indexOf(id);if(i>-1){V.ftags.splice(i,1);var tg=tagOf(id);V.dh.forEach(function(h){if(h.tag===id){if(tg)h.color=tg.color;h.tag=null}})}else V.ftags.push(id)},
@@ -536,6 +569,13 @@ document.addEventListener('input',function(e){
   else if(bd==='dtitle'){adj('t',V.dtitle||'',el.value);V.dtitle=el.value;mirs()}
   else if(V.reset)V.reset[bd]=el.value;
   if(HM&&HM.draft)hideMenu();
+});
+document.addEventListener('change',function(e){
+  var el=e.target,id=el.dataset&&el.dataset.tid;if(!id)return;
+  var t=tagOf(id),v=el.value.trim();
+  if(!t)return;
+  if(!v||S.tags.some(function(x){return x.id!==id&&x.name===v})){el.value=t.name;return}
+  t.name=v;save();render();
 });
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('intent'))e.target.click();if(e.key==='Escape'&&(V.sheet||V.reset)){V.sheet=null;V.reset=null;renderSheet()}});
 render();
