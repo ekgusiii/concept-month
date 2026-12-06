@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261207-0500">
+<meta name="app-build" content="20261207-0510">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -951,14 +951,31 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
       var t=e.changedTouches[0],g=grpAt(t.clientX,t.clientY),id=s0.id,gid=g?g.dataset.id:null,ghost=gh,src=s0.el;
       /* 놓는 순간: 점이 분류 칩 안으로 빨려 들어가거나, 못 넣으면 제자리로 돌아간다 */
       clearTimeout(tm);cancelAnimationFrame(raf);cancelAnimationFrame(fr);raf=0;fr=0;mv=null;st=null;gh=null;document.body.classList.remove('chipdrag');
-      var tgt=(g||src).getBoundingClientRect();
-      if(ghost){ghost.style.transition='transform .22s cubic-bezier(.3,.8,.3,1),scale .22s ease,opacity .22s ease';ghost.style.transform=pos(tgt.left+tgt.width/2,tgt.top+tgt.height/2);ghost.style.scale=g?'.4':'1';ghost.style.opacity=g?'0':'.0'}
-      setTimeout(function(){
+      var tgt=(g||src).getBoundingClientRect(),tx=tgt.left+tgt.width/2,ty=tgt.top+tgt.height/2,gx=t.clientX,gy=t.clientY-34;
+      var PP=function(x,y,r,sc){return 'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) rotate('+r+'deg) scale('+sc+')'};
+      var finish=function(){
         if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
         clr();
-        if(gid){flipRender(function(){moveTag(id,gid);render();renderSheet()});var pc=document.querySelector('.tagbar .chip.grp[data-id="'+gid+'"]');if(pc){pc.classList.add('pop');setTimeout(function(){pc.classList.remove('pop')},450)}}
-        else{if(src)src.classList.remove('hold','lift')}
-      },g?200:220);
+        if(gid){
+          flipRender(function(){moveTag(id,gid);render();renderSheet()});
+          var pc=document.querySelector('.tagbar .chip.grp[data-id="'+gid+'"]');
+          if(pc){
+            if(pc.animate){
+              pc.animate([{offset:.25,backgroundColor:'var(--ink)',color:'var(--bg)'},{offset:.6,backgroundColor:'var(--ink)',color:'var(--bg)'}],{duration:620,easing:'ease-out'});
+              var ds=pc.querySelectorAll('.stk i'),ld=ds[ds.length-1];
+              if(ld)ld.animate([{scale:0},{scale:1.5,offset:.5},{scale:1}],{duration:380,easing:'ease-out'});
+            }
+            pc.classList.add('pop');setTimeout(function(){pc.classList.remove('pop')},450);
+          }
+        }else{if(src)src.classList.remove('hold','lift')}
+      };
+      /* 시안 D: 호를 그리며 날아가 분류 칩 안으로 들어가고, 분류 칩이 번쩍 반응한다 */
+      if(ghost&&g&&ghost.animate){
+        ghost.animate([{transform:PP(gx,gy,0,1)},{transform:PP((gx+tx)/2,(gy+ty)/2-34,-7,1.08),offset:.5},{transform:PP(tx,ty,0,.45),opacity:0}],{duration:580,easing:'cubic-bezier(.45,.05,.3,1)',fill:'forwards'}).onfinish=finish;
+      }else{
+        if(ghost){ghost.style.transition='transform .22s cubic-bezier(.3,.8,.3,1),scale .22s ease,opacity .22s ease';ghost.style.transform='translate3d('+tx+'px,'+ty+'px,0) translate(-50%,-50%)';ghost.style.scale=g?'.4':'1';ghost.style.opacity='0'}
+        setTimeout(finish,g?200:240);
+      }
     }else{
       var el=s0.el,sc=s0.scrolled;stop();
       if(!sc&&el&&el.isConnected){e.preventDefault();el.click()}
