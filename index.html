@@ -202,6 +202,29 @@ S.hls.forEach(function(h){if(!h.color){var t=tagOf(h.tag);h.color=t?t.color:PAL[
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function mon(k){if(!S.months[k])S.months[k]={t:'',d:'',books:[],focus:[],exp:[]};return S.months[k]}
 function tagOf(id){for(var i=0;i<S.tags.length;i++)if(S.tags[i].id===id)return S.tags[i];return null}
+/* 색 하나 = 태그 하나. 색이 이미 태그에 있으면 그 태그를, 없으면 기본 이름으로 새 태그를 만든다 */
+function normC(c){return String(c||'').toLowerCase()}
+function defName(){var n=1;while(S.tags.some(function(t){return t.name==='태그 '+n}))n++;return '태그 '+n}
+function tagForColor(c){
+  var k=normC(c),f=null;
+  S.tags.forEach(function(t){if(!f&&normC(t.color)===k)f=t});
+  if(!f){f={id:uid(),name:defName(),color:k};S.tags.push(f)}
+  return f;
+}
+function syncTags(){
+  var ch=false;
+  (S.customs||[]).forEach(function(c){tagForColor(c);ch=true});
+  S.customs=[];
+  S.hls.forEach(function(h){
+    var t=h.tag?tagOf(h.tag):null;
+    if(!t){t=tagForColor(h.color||PAL[0]);h.tag=t.id;ch=true}
+    h.color=t.color;
+    var k=eid(h.src);
+    if(k)S.entries.forEach(function(e){if(e.id===k&&e.tags.indexOf(t.id)<0){e.tags.push(t.id);ch=true}});
+  });
+  if(ch)save();
+}
+syncTags();
 
 var V={dh:[],y:now.getFullYear(),m:now.getMonth(),sel:TODAY,filter:null,type:'event',ftags:[],draft:'',editing:null,sheet:null,reset:null};
 var $app=document.getElementById('app'),$sheet=document.getElementById('sheet');
@@ -342,11 +365,11 @@ function drawMenu(){
   if(!HM){hideMenu();return}
   var h='',none='<button class="tb" data-m="newtag">태그를 먼저 만들어요</button>';
   if(HM.mode==='create'){
-    h=(S.tags.length?dots(null):none)+cdots(null)+plus();
+    h=(S.tags.length?dots(null):none)+plus();
   }else{
     var hl=(HM.draft?V.dh:S.hls).filter(function(x){return x.id===HM.id})[0];
     if(!hl){hideMenu();return}
-    h=(S.tags.length?dots(hl.tag):none)+cdots(hl.tag?null:hl.color)+plus()+'<button class="tb" data-m="del">지우기</button>';
+    h=(S.tags.length?dots(hl.tag):none)+plus()+'<button class="tb" data-m="del">지우기</button>';
   }
   $m.innerHTML=h;place();
 }
@@ -369,8 +392,8 @@ function subtract(list,inGroup,a,b,full){
   return out;
 }
 function applyHl(tagId,cc){
-  var p=HM,tag=cc?null:tagOf(tagId);if(!p||p.mode!=='create'||(!tag&&!cc))return;
-  var tid=tag?tag.id:null,col=tag?tag.color:cc;
+  var p=HM,tag=cc?tagForColor(cc):tagOf(tagId);if(!p||p.mode!=='create'||!tag)return;
+  var tid=tag.id,col=tag.color;save();
   if(p.draft){
     var cur=p.f==='t'?(V.dtitle||''):V.draft;
     if(cur.slice(p.start,p.end)!==p.text){hideMenu();return}
@@ -452,14 +475,13 @@ $m.addEventListener('click',function(e){
   if(a==='toggle'){HM.open=!HM.open;drawMenu();return}
   if(a==='newtag'){hideMenu();V.sheet={kind:'tags',pc:0};render();renderSheet();return}
   if(a==='pick')return;
-  if(HM.mode==='create'){if(a==='tag')applyHl(b.dataset.id);else if(a==='cc')applyHl(null,b.dataset.c);return}
+  if(HM.mode==='create'){if(a==='tag')applyHl(b.dataset.id);return}
   var h=(dr?V.dh:S.hls).filter(function(x){return x.id===HM.id})[0];if(!h){hideMenu();return}
   var old=h.tag;
   if(a==='tag'){var t2=tagOf(b.dataset.id);if(t2){h.tag=t2.id;h.color=t2.color;if(dr){if(V.ftags.indexOf(t2.id)<0)V.ftags.push(t2.id)}else attach(h.src,t2.id)}}
-  else if(a==='cc'){h.tag=null;h.color=b.dataset.c}
   else if(a==='unlink'){var t3=tagOf(h.tag);if(t3)h.color=t3.color;h.tag=null}
   else if(a==='del'){if(dr)V.dh=V.dh.filter(function(x){return x.id!==h.id});else S.hls=S.hls.filter(function(x){return x.id!==h.id})}
-  if(a==='tag'||a==='cc'||a==='unlink'||a==='del'){if(dr)dropDraftTag(old);else detach(h.src,old)}
+  if(a==='tag'||a==='unlink'||a==='del'){if(dr)dropDraftTag(old);else detach(h.src,old)}
   hideMenu();save();render();renderSheet();
 });
 document.addEventListener('pointerdown',function(e){
@@ -488,7 +510,7 @@ function renderSheet(){
     if(list.length<K.max)h+='<input id="s-in" placeholder="'+K.ph+'">'+(s.k==='books'?'<input id="s-memo" placeholder="적용하고 싶은 내용 (선택)">':'')+'<button class="btn" data-act="addSet">추가</button>';else h+='<p class="hint">최대 '+K.max+'개까지 정할 수 있어요.</p>';
     h=shell(K.name,h);
   }else if(s.kind==='tags'){
-    h='<p class="hint">색 하나에 태그 하나예요. 점을 누르면 색이 바뀌고, 이름은 눌러서 고쳐요.</p>'+(S.tags.length?S.tags.map(function(t){return '<div class="li"><button class="dot" style="--c:'+t.color+'" data-act="cycleColor" data-id="'+t.id+'" aria-label="색 바꾸기"></button><input class="tn tx" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="태그 이름"><button class="mini" data-act="pickFilter" data-id="'+t.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+t.id+'">삭제</button></div>'}).join(''):'<div class="none">태그가 없어요.</div>');
+    h='<p class="hint">색 하나에 태그 하나예요. 칠한 색은 여기에 자동으로 생겨요. 이름은 눌러서 고치고, 점을 누르면 색이 바뀌어요.</p>'+(S.tags.length?S.tags.map(function(t){return '<div class="li"><button class="dot" style="--c:'+t.color+'" data-act="cycleColor" data-id="'+t.id+'" aria-label="색 바꾸기"></button><input class="tn tx" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="태그 이름"><button class="mini" data-act="pickFilter" data-id="'+t.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+t.id+'">삭제</button></div>'}).join(''):'<div class="none">태그가 없어요.</div>');
     var names=S.tags.map(function(t){return t.name}),sug=[M.t].concat(M.books,M.focus,M.exp).filter(function(x){return x&&names.indexOf(x)<0&&x.length<=14});
     if(sug.length)h+='<div class="fl">이번 달 설정에서 만들기</div><div class="tagpick">'+sug.map(function(x){return '<button class="chip ghost" data-act="sugTag" data-n="'+esc(x)+'">+ '+esc(x)+'</button>'}).join('')+'</div>';
     var usedC=S.tags.map(function(t){return t.color}),free=PAL.filter(function(c){return usedC.indexOf(c)<0});
@@ -572,7 +594,10 @@ var A={
   addTag:function(){var v=document.getElementById('t-in').value.trim(),c=PAL[V.sheet.pc||0];if(!v||S.tags.some(function(t){return t.color===c||t.name===v}))return;S.tags.push({id:uid(),name:v,color:c});save()},
   sugTag:function(b){var f=PAL.filter(function(c){return !S.tags.some(function(t){return t.color===c})})[0];if(!f||S.tags.some(function(t){return t.name===b.dataset.n}))return;S.tags.push({id:uid(),name:b.dataset.n,color:f});save()},
   cycleColor:function(b){var t=tagOf(b.dataset.id);if(!t)return;for(var n=1;n<PAL.length;n++){var c=PAL[(PAL.indexOf(t.color)+n)%PAL.length];if(!S.tags.some(function(x){return x.color===c})){t.color=c;save();return}}},
-  rmTag:function(b){var id=b.dataset.id;var tg=tagOf(id);S.hls.forEach(function(h){if(h.tag===id){if(tg)h.color=tg.color;h.tag=null}});S.tags=S.tags.filter(function(t){return t.id!==id});S.entries.forEach(function(e){e.tags=e.tags.filter(function(x){return x!==id})});V.ftags=V.ftags.filter(function(x){return x!==id});if(V.filter===id)V.filter=null;save()},
+  rmTag:function(b){var id=b.dataset.id,n=S.hls.filter(function(h){return h.tag===id}).length;
+    if(n&&!window.confirm('이 태그로 칠한 형광펜 '+n+'곳도 함께 지워져요. 삭제할까요?'))return;
+    S.hls=S.hls.filter(function(h){return h.tag!==id});V.dh=V.dh.filter(function(h){return h.tag!==id});
+    S.tags=S.tags.filter(function(t){return t.id!==id});S.entries.forEach(function(e){e.tags=e.tags.filter(function(x){return x!==id})});V.ftags=V.ftags.filter(function(x){return x!==id});if(V.filter===id)V.filter=null;save()},
   rNext:function(){V.reset.step++},rBack:function(){V.reset.step--},
   rDone:function(b){S.entries.forEach(function(x){if(x.id===b.dataset.id)x.done=true});save()},
   rDel:function(b){S.entries=S.entries.filter(function(x){return x.id!==b.dataset.id});save()},
@@ -608,9 +633,13 @@ document.addEventListener('change',function(e){
   var el=e.target;
   if(el.dataset&&el.dataset.m==='pick'){
     var c=el.value;picking=false;if(!HM)return;
-    S.customs=S.customs||[];S.customs=[c].concat(S.customs.filter(function(x){return x!==c})).slice(0,6);
     if(HM.mode==='create')applyHl(null,c);
-    else{var h=(HM.draft?V.dh:S.hls).filter(function(x){return x.id===HM.id})[0];if(h){var o=h.tag;h.tag=null;h.color=c;if(HM.draft)dropDraftTag(o);else detach(h.src,o)}hideMenu();save();render();renderSheet()}
+    else{
+      var h=(HM.draft?V.dh:S.hls).filter(function(x){return x.id===HM.id})[0];
+      if(h){var o=h.tag,t2=tagForColor(c);h.tag=t2.id;h.color=t2.color;
+        if(HM.draft){if(V.ftags.indexOf(t2.id)<0)V.ftags.push(t2.id);dropDraftTag(o)}else{attach(h.src,t2.id);detach(h.src,o)}}
+      hideMenu();save();render();renderSheet();
+    }
     return;
   }
   var id=el.dataset&&el.dataset.tid;if(!id)return;
