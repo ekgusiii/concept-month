@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261207-0510">
+<meta name="app-build" content="20261207-0520">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -159,6 +159,9 @@ body.chipdrag .tagbar .chip.grp{box-shadow:inset 0 0 0 1px var(--ink)}
 body.chipdrag .tagbar .chip.grp.over{box-shadow:inset 0 0 0 2px var(--ink)}
 .chip.pop{animation:chipPop .38s cubic-bezier(.3,1.5,.5,1)}
 @keyframes chipPop{0%{scale:1}40%{scale:1.15}100%{scale:1}}
+.tagbar.sub{transition:opacity .15s}
+.tagbar.sub.leaving{opacity:.4}
+.tdg.chipg.out{background:var(--ink);color:var(--bg)}
 .tdg.chipg{width:auto;height:auto;margin:0;border-radius:999px;padding:6px 12px;background:var(--bg);color:var(--ink);font-size:13px;white-space:nowrap;border:1px solid var(--ink)}
 /* 부드러운 움직임 */
 .ov.enter{animation:ovIn .24s ease-out}
@@ -916,17 +919,18 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
     });
     return bd<=28?best:null;
   }
+  function isOut(y){var sb=document.querySelector('.tagbar.sub');if(!sb)return true;var r=sb.getBoundingClientRect();return y<r.top-40||y>r.bottom+40}
   function clr(){[].slice.call(document.querySelectorAll('.tagbar .chip.over')).forEach(function(c){c.classList.remove('over')})}
-  function auto(){raf=0;if(!st||!st.drag)return;var b=bar();if(!b)return;var r=b.getBoundingClientRect(),sp=0;if(fx<r.left+50)sp=-8;else if(fx>r.right-50)sp=8;if(sp){b.scrollLeft+=sp;raf=requestAnimationFrame(auto)}}
-  function stop(){clearTimeout(tm);cancelAnimationFrame(raf);cancelAnimationFrame(fr);raf=0;fr=0;mv=null;document.body.classList.remove('chipdrag');if(st&&st.el)st.el.classList.remove('hold','lift');if(gh&&gh.parentNode)gh.parentNode.removeChild(gh);gh=null;st=null;clr()}
+  function auto(){raf=0;if(!st||!st.drag)return;var b=st.bar||bar();if(!b)return;var r=b.getBoundingClientRect(),sp=0;if(fx<r.left+50)sp=-8;else if(fx>r.right-50)sp=8;if(sp){b.scrollLeft+=sp;raf=requestAnimationFrame(auto)}}
+  function stop(){[].forEach.call(document.querySelectorAll('.tagbar.sub.leaving'),function(x){x.classList.remove('leaving')});clearTimeout(tm);cancelAnimationFrame(raf);cancelAnimationFrame(fr);raf=0;fr=0;mv=null;document.body.classList.remove('chipdrag');if(st&&st.el)st.el.classList.remove('hold','lift');if(gh&&gh.parentNode)gh.parentNode.removeChild(gh);gh=null;st=null;clr()}
   function clearSel(){try{var sl=window.getSelection();if(sl)sl.removeAllRanges()}catch(x){}}
   document.addEventListener('touchstart',function(e){
     var c=e.target.closest&&e.target.closest('.tagbar .chip');
     if(!c||e.touches.length!==1)return;
     if(c.classList.contains('ghost'))return;
     e.preventDefault();clearSel();
-    var t0=e.touches[0],b=bar(),tg=c.classList.contains('tg')&&c.dataset.act==='filter'?tagOf(c.dataset.id):null,movable=!!(tg&&!tg.base);
-    st={el:c,id:c.dataset.id,x:t0.clientX,y:t0.clientY,sl:b?b.scrollLeft:0,drag:false,scrolled:false,movable:movable};
+    var t0=e.touches[0],b=c.closest('.tagbar'),tg=c.dataset.act==='filter'?tagOf(c.dataset.id):null,movable=!!(tg&&!tg.base);
+    st={el:c,id:c.dataset.id,x:t0.clientX,y:t0.clientY,bar:b,sl:b?b.scrollLeft:0,drag:false,scrolled:false,movable:movable,mode:c.dataset.g?'out':'in'};
     if(movable){
       c.classList.add('hold');
       tm=setTimeout(function(){if(!st||st.scrolled)return;st.drag=true;c.classList.add('lift');gh=document.createElement('div');gh.className='tdg chipg';gh.textContent=c.textContent;gh.style.transform=pos(st.x,st.y-34);document.body.appendChild(gh);document.body.classList.add('chipdrag');try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}},260);
@@ -937,22 +941,39 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
     if(!st.drag){
       var dx=t.clientX-st.x,dy=t.clientY-st.y;
       if(Math.abs(dx)>8||Math.abs(dy)>8){clearTimeout(tm);st.scrolled=true;if(st.el)st.el.classList.remove('hold')}
-      if(st.scrolled){var b=bar();if(b)b.scrollLeft=st.sl-dx}
+      if(st.scrolled){var b=st.bar||bar();if(b)b.scrollLeft=st.sl-dx}
       e.preventDefault();return;
     }
     e.preventDefault();fx=t.clientX;mv={x:t.clientX,y:t.clientY};
-    if(!fr)fr=requestAnimationFrame(function(){fr=0;if(!gh||!mv)return;gh.style.transform=pos(mv.x,mv.y-34);var g=grpAt(mv.x,mv.y);[].forEach.call(document.querySelectorAll('.tagbar .chip.over'),function(c){if(c!==g)c.classList.remove('over')});if(g)g.classList.add('over')});
+    if(!fr)fr=requestAnimationFrame(function(){fr=0;if(!gh||!mv||!st)return;gh.style.transform=pos(mv.x,mv.y-34);if(st.mode==='out'){var o=isOut(mv.y);gh.classList.toggle('out',o);var sb=document.querySelector('.tagbar.sub');if(sb)sb.classList.toggle('leaving',o);return}var g=grpAt(mv.x,mv.y);[].forEach.call(document.querySelectorAll('.tagbar .chip.over'),function(c){if(c!==g)c.classList.remove('over')});if(g)g.classList.add('over')});
     if(!raf)raf=requestAnimationFrame(auto);
   },{passive:false});
   document.addEventListener('touchend',function(e){
     if(!st)return;
     var s0=st;
     if(s0.drag){
-      var t=e.changedTouches[0],g=grpAt(t.clientX,t.clientY),id=s0.id,gid=g?g.dataset.id:null,ghost=gh,src=s0.el;
+      var t=e.changedTouches[0],outMode=s0.mode==='out',outside=outMode&&isOut(t.clientY),g=outMode?null:grpAt(t.clientX,t.clientY),id=s0.id,gid=g?g.dataset.id:null,ghost=gh,src=s0.el;
       /* 놓는 순간: 점이 분류 칩 안으로 빨려 들어가거나, 못 넣으면 제자리로 돌아간다 */
       clearTimeout(tm);cancelAnimationFrame(raf);cancelAnimationFrame(fr);raf=0;fr=0;mv=null;st=null;gh=null;document.body.classList.remove('chipdrag');
       var tgt=(g||src).getBoundingClientRect(),tx=tgt.left+tgt.width/2,ty=tgt.top+tgt.height/2,gx=t.clientX,gy=t.clientY-34;
       var PP=function(x,y,r,sc){return 'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) rotate('+r+'deg) scale('+sc+')'};
+      if(outside){
+        /* 분류 밖으로 빼내기: 칩이 호를 그리며 미분류 줄의 새 자리로 날아가 앉는다 */
+        if(ghost)ghost.classList.remove('out');
+        [].forEach.call(document.querySelectorAll('.tagbar.sub.leaving'),function(x){x.classList.remove('leaving')});
+        flipRender(function(){moveTag(id,'');render();renderSheet()});
+        var nc=document.querySelector('.tagbar:not(.sub) .chip[data-act=filter][data-id="'+id+'"]');
+        if(nc){
+          var mb=nc.closest('.tagbar'),mr=mb.getBoundingClientRect(),c0=nc.getBoundingClientRect();
+          if(c0.right>mr.right-8||c0.left<mr.left)mb.scrollLeft+=c0.left-mr.left-24;
+          nc.style.opacity='0';
+          var cr=nc.getBoundingClientRect(),ex=cr.left+cr.width/2,ey=cr.top+cr.height/2;
+          var land=function(){if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);nc.style.opacity='';nc.classList.add('pop');setTimeout(function(){nc.classList.remove('pop')},450)};
+          if(ghost&&ghost.animate)ghost.animate([{transform:PP(gx,gy,0,1)},{transform:PP((gx+ex)/2,(gy+ey)/2-34,7,1.08),offset:.5},{transform:PP(ex,ey,0,1)}],{duration:560,easing:'cubic-bezier(.45,.05,.3,1)',fill:'forwards'}).onfinish=land;
+          else land();
+        }else if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
+        return;
+      }
       var finish=function(){
         if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
         clr();
