@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261207-0520">
+<meta name="app-build" content="20261207-0530">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -982,17 +982,23 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
           var pc=document.querySelector('.tagbar .chip.grp[data-id="'+gid+'"]');
           if(pc){
             if(pc.animate){
-              pc.animate([{offset:.25,backgroundColor:'var(--ink)',color:'var(--bg)'},{offset:.6,backgroundColor:'var(--ink)',color:'var(--bg)'}],{duration:620,easing:'ease-out'});
+              pc.animate([{scale:1},{scale:.94,offset:.25},{scale:1}],{duration:260,easing:'cubic-bezier(.3,1.5,.5,1)'});
               var ds=pc.querySelectorAll('.stk i'),ld=ds[ds.length-1];
-              if(ld)ld.animate([{scale:0},{scale:1.5,offset:.5},{scale:1}],{duration:380,easing:'ease-out'});
+              if(ld)ld.animate([{width:'0px',marginLeft:'0px',scale:.2},{width:'9px',marginLeft:'-3px',scale:1.25,offset:.6},{width:'9px',marginLeft:'-3px',scale:1}],{duration:340,easing:'cubic-bezier(.3,1.4,.5,1)'});
             }
-            pc.classList.add('pop');setTimeout(function(){pc.classList.remove('pop')},450);
           }
         }else{if(src)src.classList.remove('hold','lift')}
       };
-      /* 시안 D: 호를 그리며 날아가 분류 칩 안으로 들어가고, 분류 칩이 번쩍 반응한다 */
+      /* 시안 B-2 쏙 끼어들기: 칩은 사라지고 색 점이 빠르게 날아가 분류 칩의 점 묶음에 끼어든다 */
       if(ghost&&g&&ghost.animate){
-        ghost.animate([{transform:PP(gx,gy,0,1)},{transform:PP((gx+tx)/2,(gy+ty)/2-34,-7,1.08),offset:.5},{transform:PP(tx,ty,0,.45),opacity:0}],{duration:580,easing:'cubic-bezier(.45,.05,.3,1)',fill:'forwards'}).onfinish=finish;
+        var tgc=tagOf(id),sk=g.querySelector('.stk'),skr=sk?sk.getBoundingClientRect():tgt;
+        var ex2=sk?skr.right+1.5:tx,ey2=sk?skr.top+skr.height/2:ty;
+        var dot=document.createElement('span');
+        dot.style.cssText='position:fixed;left:0;top:0;width:10px;height:10px;border-radius:50%;z-index:50;pointer-events:none;will-change:transform;background:'+(tgc?tgc.color:'var(--ink)');
+        document.body.appendChild(dot);
+        var D0=function(x,y,sc){return 'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+sc+')'};
+        ghost.animate([{opacity:1,transform:PP(gx,gy,0,1)},{opacity:0,transform:PP(gx,gy,0,.7)}],{duration:160,easing:'ease-in',fill:'forwards'});
+        dot.animate([{transform:D0(gx,gy,1)},{transform:D0((gx+ex2)/2,(gy+ey2)/2-8,1.2),offset:.5},{transform:D0(ex2,ey2,1)}],{duration:340,easing:'cubic-bezier(.5,0,.9,.4)',fill:'forwards'}).onfinish=function(){if(dot.parentNode)dot.parentNode.removeChild(dot);finish()};
       }else{
         if(ghost){ghost.style.transition='transform .22s cubic-bezier(.3,.8,.3,1),scale .22s ease,opacity .22s ease';ghost.style.transform='translate3d('+tx+'px,'+ty+'px,0) translate(-50%,-50%)';ghost.style.scale=g?'.4':'1';ghost.style.opacity='0'}
         setTimeout(finish,g?200:240);
