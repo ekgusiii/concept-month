@@ -129,6 +129,10 @@ textarea{resize:vertical;min-height:64px}
 .ci{display:flex;flex-direction:column;align-items:center;gap:4px;width:62px}
 .cdot{width:30px;height:30px;border-radius:50%;background:var(--c);cursor:grab;flex:none;padding:0;border:0}
 .cdot:active{cursor:grabbing}
+.cdot.base{cursor:default;box-shadow:inset 0 0 0 2px var(--bg);outline:1.5px solid var(--c);outline-offset:2px}
+.cdot.base:active{cursor:default}
+.cdot.base.sel{box-shadow:inset 0 0 0 2px var(--bg),0 0 0 4px var(--bg),0 0 0 5.5px var(--ink);outline:0}
+.gh .bt{font-size:11px;color:var(--mute);letter-spacing:.06em}
 .cdot.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
 .cdot.plus{background:transparent;border:1px dashed var(--mute);color:var(--mute);display:grid;place-items:center;font-size:17px;cursor:pointer;box-sizing:border-box}
 .ci.add{position:relative;cursor:pointer;height:30px;justify-content:flex-start}
@@ -238,12 +242,13 @@ function tagForColor(c){
   if(!f){f={id:uid(),name:defName(),color:k};S.tags.push(f)}
   return f;
 }
-function moveTag(id,g){var t=tagOf(id);if(t){t.group=g||null;save()}V.pick=null}
+function moveTag(id,g){var t=tagOf(id);if(t&&!t.base){t.group=g||null;save()}V.pick=null}
 function groupOf(id){return (S.groups||[]).filter(function(g){return g.id===id})[0]||null}
 function syncTags(){
   var ch=false;
   S.groups=S.groups||[];
   S.tags.forEach(function(t){if(t.group&&!groupOf(t.group)){t.group=null;ch=true}});
+  if(!S.baseV){S.baseV=1;S.groups.forEach(function(g){g.base=true});S.tags.forEach(function(t){if(t.group)t.base=true});ch=true}
   (S.customs||[]).forEach(function(c){tagForColor(c);ch=true});
   S.customs=[];
   S.hls.forEach(function(h){
@@ -634,15 +639,15 @@ function renderSheet(){
     h=shell(K.name,h);
   }else if(s.kind==='tags'){
     var gs=S.groups||[],pk=tagOf(V.pick)?V.pick:null;V.pick=pk;
-    var item=function(t){return '<div class="ci"><button class="cdot'+(pk===t.id?' sel':'')+'" style="--c:'+t.color+'" draggable="true" data-act="pickColor" data-id="'+t.id+'" data-g="'+(t.group||'')+'" aria-label="'+esc(t.name)+'"></button><input class="tn cn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="색 이름"></div>'};
+    var item=function(t){return '<div class="ci"><button class="cdot'+(pk===t.id?' sel':'')+(t.base?' base':'')+'" style="--c:'+t.color+'"'+(t.base?' title="기본 색 (고정)"':' draggable="true"')+' data-act="pickColor" data-id="'+t.id+'" data-g="'+(t.group||'')+'" aria-label="'+esc(t.name)+'"></button><input class="tn cn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="색 이름"></div>'};
     var zone=function(g,body){return '<div class="zn'+(pk?' tgt':'')+'" data-zone="'+g+'" data-act="dropHere" data-g="'+g+'">'+body+'</div>'};
-    h='<p class="hint">색을 끌어서 분류에 놓아요. 폰에서는 색을 누르고 분류 칸을 눌러요.</p>';
-    if(pk){var pt=tagOf(pk);h+='<div class="pickbar"><i style="--c:'+pt.color+'"></i><span class="tx">'+esc(pt.name)+'</span><button class="mini" data-act="pickFilter" data-id="'+pk+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+pk+'">삭제</button><button class="mini" data-act="unpick">선택 해제</button></div>'}
+    h='<p class="hint">새로 만든 색을 끌어서 분류에 놓아요. 폰에서는 색을 누르고 분류 칸을 눌러요. 테두리가 있는 색은 기본 색이라 고정돼요.</p>';
+    if(pk){var pt=tagOf(pk);h+='<div class="pickbar"><i style="--c:'+pt.color+'"></i><span class="tx">'+esc(pt.name)+'</span><button class="mini" data-act="pickFilter" data-id="'+pk+'">모아보기</button>'+(pt.base?'':'<button class="mini" data-act="rmTag" data-id="'+pk+'">삭제</button>')+'<button class="mini" data-act="unpick">선택 해제</button></div>'}
     var un=S.tags.filter(function(t){return !t.group});
     h+='<div class="gh"><div class="tx gl">미분류</div></div>'+zone('',un.map(item).join('')+'<label class="ci add" aria-label="새 색"><span class="cdot plus">+</span><input type="color" data-nc="1" value="#ffd400"></label>'+(un.length?'':'<span class="hint">칠하거나 +로 색을 만들어요</span>'));
     gs.forEach(function(g){
       var ts=S.tags.filter(function(t){return t.group===g.id});
-      h+='<div class="gh"><input class="tn gn" data-gid="'+g.id+'" value="'+esc(g.name)+'" aria-label="분류 이름"><button class="mini" data-act="pickGroup" data-id="'+g.id+'">모아보기</button><button class="mini" data-act="rmGroup" data-id="'+g.id+'">삭제</button></div>'+zone(g.id,ts.length?ts.map(item).join(''):'<span class="hint">여기에 색을 놓아요</span>');
+      h+='<div class="gh"><input class="tn gn" data-gid="'+g.id+'" value="'+esc(g.name)+'" aria-label="분류 이름">'+(g.base?'<span class="bt">기본</span>':'')+'<button class="mini" data-act="pickGroup" data-id="'+g.id+'">모아보기</button>'+(g.base?'':'<button class="mini" data-act="rmGroup" data-id="'+g.id+'">삭제</button>')+'</div>'+zone(g.id,ts.length?ts.map(item).join(''):'<span class="hint">여기에 색을 놓아요</span>');
     });
     h+='<div class="gh"><input id="g-in" placeholder="새 분류 이름 (예: 실행, 독서, 나만의 생각)" aria-label="새 분류"><button class="mini" data-act="addGroup">만들기</button></div>';
     h=shell('TAGS',h);
@@ -694,7 +699,7 @@ var A={
   filterGroup:function(b){V.fg=V.fg===b.dataset.id?null:b.dataset.id;V.filter=null},
   pickGroup:function(b){V.fg=b.dataset.id;V.filter=null;V.sheet=null},
   addGroup:function(){var v=document.getElementById('g-in').value.trim();if(!v||S.groups.some(function(g){return g.name===v}))return;S.groups.push({id:uid(),name:v});save()},
-  rmGroup:function(b){var id=b.dataset.id;S.tags.forEach(function(t){if(t.group===id)t.group=null});S.groups=S.groups.filter(function(g){return g.id!==id});if(V.fg===id)V.fg=null;save()},
+  rmGroup:function(b){var id=b.dataset.id;if((groupOf(id)||{}).base)return;S.tags.forEach(function(t){if(t.group===id)t.group=null});S.groups=S.groups.filter(function(g){return g.id!==id});if(V.fg===id)V.fg=null;save()},
   pickFilter:function(b){var t=tagOf(b.dataset.id);V.filter=b.dataset.id;V.fg=t&&t.group?t.group:null;V.sheet=null},
   filter:function(b){V.fg=b.dataset.g||null;V.filter=V.filter===b.dataset.id?null:b.dataset.id},
   ftype:function(b){V.type=b.dataset.t},
@@ -729,7 +734,7 @@ var A={
   addTag:function(){var v=document.getElementById('t-in').value.trim(),c=PAL[V.sheet.pc||0];if(!v||S.tags.some(function(t){return t.color===c||t.name===v}))return;S.tags.push({id:uid(),name:v,color:c});save()},
   sugTag:function(b){var f=PAL.filter(function(c){return !S.tags.some(function(t){return t.color===c})})[0];if(!f||S.tags.some(function(t){return t.name===b.dataset.n}))return;S.tags.push({id:uid(),name:b.dataset.n,color:f});save()},
   cycleColor:function(b){var t=tagOf(b.dataset.id);if(!t)return;for(var n=1;n<PAL.length;n++){var c=PAL[(PAL.indexOf(t.color)+n)%PAL.length];if(!S.tags.some(function(x){return x.color===c})){t.color=c;save();return}}},
-  rmTag:function(b){var id=b.dataset.id,n=S.hls.filter(function(h){return h.tag===id}).length;
+  rmTag:function(b){var id=b.dataset.id;if((tagOf(id)||{}).base)return;var n=S.hls.filter(function(h){return h.tag===id}).length;
     if(n&&!window.confirm('이 태그로 칠한 형광펜 '+n+'곳도 함께 지워져요. 삭제할까요?'))return;
     S.hls=S.hls.filter(function(h){return h.tag!==id});V.dh=V.dh.filter(function(h){return h.tag!==id});
     S.tags=S.tags.filter(function(t){return t.id!==id});S.entries.forEach(function(e){e.tags=e.tags.filter(function(x){return x!==id})});V.ftags=V.ftags.filter(function(x){return x!==id});if(V.filter===id)V.filter=null;save()},
