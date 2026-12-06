@@ -147,7 +147,7 @@ var TODAY=dstr(now.getFullYear(),now.getMonth(),now.getDate());
 function seed(){
   var k=mkey(now.getFullYear(),now.getMonth());
   var t1={id:'t1',name:'실행',color:PAL[0]},t2={id:'t2',name:'몰입',color:PAL[1]},t3={id:'t3',name:'자기 이해',color:PAL[2]},t4={id:'t4',name:'앱 개발',color:PAL[3]},t5={id:'t5',name:'영어',color:PAL[4]};
-  var m={};m[k]={t:'Build, not perfect.',d:'완벽보다 실행에 집중하는 달.',books:['몰입'],focus:['앱 개발','영어','운동'],exp:['아침에 휴대폰 보지 않기']};
+  var m={};m[k]={t:'몰입의 달',d:'완벽보다 실행에 집중하는 달.',books:['몰입'],focus:['앱 개발','영어','운동'],exp:['아침에 휴대폰 보지 않기']};
   var d=function(n){return dstr(now.getFullYear(),now.getMonth(),n)};
   return {sample:true,months:m,tags:[t1,t2,t3,t4,t5],entries:[
     {id:'e1',date:d(8),type:'event',text:'새로운 앱 기능 구현',tags:['t1','t4'],done:false},
@@ -222,7 +222,7 @@ function renderSheet(){
   if(V.reset){$sheet.innerHTML=resetSheet();return}
   var k=mkey(V.y,V.m),M=mon(k),h='';
   if(s.kind==='intent'){
-    h=shell('MONTHLY INTENTION','<div><div class="fl">컨셉 문장</div><input id="i-t" value="'+esc(M.t)+'" placeholder="예: BUILD, NOT PERFECT."></div><div><div class="fl">짧은 설명</div><input id="i-d" value="'+esc(M.d)+'" placeholder="예: 완벽보다 실행에 집중하는 달."></div><p class="hint">예시: LESS, BUT BETTER. / STAY CURIOUS. / FOCUS ON MYSELF.</p><button class="btn" data-act="saveIntent">저장</button>');
+    h=shell('이번 달의 컨셉','<div><div class="fl">컨셉 이름</div><input id="i-t" value="'+esc(M.t)+'" placeholder="예: 몰입의 달"></div><div><div class="fl">한 줄 설명 (비워도 돼요)</div><input id="i-d" value="'+esc(M.d)+'" placeholder="예: 완벽보다 실행에 집중"></div><p class="hint">예시: 몰입의 달 / 호기심의 달 / 덜어내는 달 / 나에게 집중하는 달</p><button class="btn" data-act="saveIntent">저장</button>');
   }else if(s.kind==='set'){
     var K=KINDS[s.k],list=M[s.k];
     h='<p class="hint">'+K.desc+'</p>'+(list.length?list.map(function(x,i){return '<div class="li"><div class="tx">'+esc(x)+'</div><button class="mini" data-act="rmSet" data-i="'+i+'">삭제</button></div>'}).join(''):'<div class="none">아직 없어요.</div>');
@@ -260,7 +260,7 @@ function resetSheet(){
     var any2=false;['books','focus','exp'].forEach(function(kd){M[kd].forEach(function(x,i){if(!any2){h+='<div class="lab" style="margin-top:8px">월간 설정</div>';any2=true}var id=kd+':'+i,on=R.set[id];h+='<button class="ck'+(on?' on':'')+'" data-act="rSet" data-id="'+id+'"><span class="chk">'+(on?'&#10003;':'')+'</span><span>'+KINDS[kd].name+' · '+esc(x)+'</span></button>'})});
     if(!u2.length&&!any2)h+='<div class="none">이월할 항목이 없어요.</div>';
   }else{
-    h+='<div><div class="fl">다음 달 컨셉 문장</div><input data-bind="t" value="'+esc(R.t)+'" placeholder="예: LESS, BUT BETTER."></div><div><div class="fl">짧은 설명</div><input data-bind="d" value="'+esc(R.d)+'" placeholder="한 줄 설명"></div><p class="hint">BOOKS, FOCUS, EXPERIMENT는 시작 후 위쪽 숫자를 눌러 정해요.</p>';
+    h+='<div><div class="fl">다음 달 컨셉 이름</div><input data-bind="t" value="'+esc(R.t)+'" placeholder="예: 덜어내는 달"></div><div><div class="fl">한 줄 설명 (비워도 돼요)</div><input data-bind="d" value="'+esc(R.d)+'" placeholder="한 줄 설명"></div><p class="hint">BOOKS, FOCUS, EXPERIMENT는 시작 후 위쪽 숫자를 눌러 정해요.</p>';
   }
   h+='<div class="btns">'+(R.step>1?'<button class="btn line" data-act="rBack">이전</button>':'')+'<button class="btn" style="flex:1" data-act="'+(R.step<4?'rNext':'rFinish')+'">'+(R.step<4?'다음':'새로운 달 시작')+'</button></div>';
   return shell('MONTHLY RESET · '+titles[R.step-1],h);
