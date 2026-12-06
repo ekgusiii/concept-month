@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-build" content="20261207-0425">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>MONTHLY CALENDAR</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <style>
@@ -947,6 +951,24 @@ document.addEventListener('change',function(e){
 });
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='g-in'&&!e.isComposing){e.preventDefault();A.addGroup();render();renderSheet();return}if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('intent'))e.target.click();if(e.key==='Escape'&&(V.sheet||V.reset)){V.sheet=null;V.reset=null;renderSheet()}});
 render();
+})();
+</script>
+<script>
+/* 홈 화면 앱이 예전 화면에 머물지 않게: 열릴 때마다 최신 버전인지 확인하고 다르면 새로고침 */
+(function(){
+  var cur=(document.querySelector('meta[name=app-build]')||{}).content;
+  function check(){
+    if(!cur||!navigator.onLine)return;
+    fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
+      var m=t.match(/name="app-build" content="([^"]+)"/);
+      if(!m||m[1]===cur)return;
+      var k='appBuildTried';try{if(sessionStorage.getItem(k)===m[1])return;sessionStorage.setItem(k,m[1])}catch(e){}
+      location.replace(location.pathname+'?v='+m[1]);
+    }).catch(function(){});
+  }
+  check();
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
+  window.addEventListener('pageshow',function(e){if(e.persisted)check()});
 })();
 </script>
 </body>
