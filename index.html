@@ -55,6 +55,14 @@ textarea{resize:vertical;min-height:64px}
 .chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;border:1px solid var(--line);font-size:12px;white-space:nowrap}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--mute));display:inline-block}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.grp{border-radius:7px;border-color:var(--ink);font-weight:700;gap:7px;padding:0 10px 0 9px}
+.chip.grp.on{background:var(--ink);color:var(--bg)}
+.chip .stk{display:inline-flex}
+.chip .stk i{width:9px;height:9px;margin-left:-3px;box-shadow:0 0 0 1.5px var(--bg)}
+.chip .stk i:first-child{margin-left:0}
+.chip.grp.on .stk i{box-shadow:0 0 0 1.5px var(--ink)}
+.chip.tg{border-color:var(--line);color:var(--mute)}
+.chip.tg.on{color:var(--bg)}
 .chip.ghost{color:var(--mute);border-style:dashed}
 .dow{display:grid;grid-template-columns:repeat(7,1fr);padding:10px 0 4px}
 .dow span{font-size:11px;letter-spacing:.08em;color:var(--mute);text-align:center;font-weight:600}
@@ -124,8 +132,10 @@ textarea{resize:vertical;min-height:64px}
 .pickbar .tx{flex:1;min-width:0;font-size:14px;font-weight:600}
 .zn{display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px 10px;min-height:64px;margin-top:8px;padding:14px;border:1px dashed var(--line);border-radius:12px;transition:background .12s,border-color .12s}
 .zn .hint{margin:0;align-self:center;font-size:12px}
+.zn.gz{border-style:solid;border-color:var(--ink);background:var(--soft)}
 .zn.tgt,body.dragging .zn{border-color:var(--mute)}
 .zn.over{background:var(--soft);border:1px solid var(--ink)}
+.zn.gz.over{box-shadow:inset 0 0 0 1px var(--ink)}
 .ci{display:flex;flex-direction:column;align-items:center;gap:4px;width:62px}
 .cdot{width:30px;height:30px;border-radius:50%;background:var(--c);cursor:grab;flex:none;padding:0;border:0}
 .cdot:active{cursor:grabbing}
@@ -281,8 +291,8 @@ function render(){
   h+='<div class="intent'+(M.t?'':' empty')+'" data-act="editIntent" role="button" tabindex="0"><div class="lab">Monthly Intention</div><h1 data-src="i:'+k+':t">'+(M.t?rich('i:'+k+':t',M.t):'이번 달의 컨셉을 정해보세요')+'</h1>'+(M.d?'<p data-src="i:'+k+':d">'+rich('i:'+k+':d',M.d)+'</p>':'')+'</div>';
   h+='<div class="sets">'+['books','focus','exp'].map(function(kd){var n=M[kd].length;return '<button data-act="openSet" data-k="'+kd+'"><b>'+pad(n)+'</b><span>'+KINDS[kd].name+'</span></button>'}).join('')+'</div>';
   h+='<div class="calbar"><div class="ym">'+V.y+' . '+pad(V.m+1)+'</div><div class="nav"><button data-act="prev" aria-label="이전 달">&#8249;</button><button class="td" data-act="today">오늘</button><button data-act="next" aria-label="다음 달">&#8250;</button></div></div>';
-  var chipT=function(t,g){return '<button class="chip'+(V.filter===t.id?' on':'')+'" style="--c:'+t.color+'" data-act="filter" data-g="'+g+'" data-id="'+t.id+'"><i></i>'+esc(t.name)+'</button>'};
-  h+='<div class="tagbar"><button class="chip'+(V.filter||V.fg?'':' on')+'" data-act="filterAll">전체</button>'+(S.groups||[]).map(function(g){return '<button class="chip'+(V.fg===g.id?' on':'')+'" data-act="filterGroup" data-id="'+g.id+'">'+esc(g.name)+'</button>'}).join('')+S.tags.filter(function(t){return !t.group}).map(function(t){return chipT(t,'')}).join('')+'<button class="chip ghost" data-act="openTags">+ 관리</button></div>';
+  var chipT=function(t,g){return '<button class="chip'+(g?'':' tg')+(V.filter===t.id?' on':'')+'" style="--c:'+t.color+'" data-act="filter" data-g="'+g+'" data-id="'+t.id+'"><i></i>'+esc(t.name)+'</button>'};
+  h+='<div class="tagbar"><button class="chip'+(V.filter||V.fg?'':' on')+'" data-act="filterAll">전체</button>'+(S.groups||[]).map(function(g){var gs2=S.tags.filter(function(t){return t.group===g.id}).slice(0,4);return '<button class="chip grp'+(V.fg===g.id?' on':'')+'" data-act="filterGroup" data-id="'+g.id+'"><span class="stk">'+gs2.map(function(t){return '<i style="background:'+t.color+'"></i>'}).join('')+'</span>'+esc(g.name)+'</button>'}).join('')+S.tags.filter(function(t){return !t.group}).map(function(t){return chipT(t,'')}).join('')+'<button class="chip ghost" data-act="openTags">+ 관리</button></div>';
   var fgp=V.fg&&groupOf(V.fg);
   if(fgp){var gt=S.tags.filter(function(t){return t.group===fgp.id});h+='<div class="tagbar sub">'+(gt.length?gt.map(function(t){return chipT(t,fgp.id)}).join(''):'<span class="hint">이 분류에 색이 없어요. 관리에서 옮겨요.</span>')+'</div>'}
   h+='<div class="dow">'+DOW.map(function(d){return '<span>'+d+'</span>'}).join('')+'</div><div class="grid">';
@@ -640,7 +650,7 @@ function renderSheet(){
   }else if(s.kind==='tags'){
     var gs=S.groups||[],pk=tagOf(V.pick)?V.pick:null;V.pick=pk;
     var item=function(t){return '<div class="ci"><button class="cdot'+(pk===t.id?' sel':'')+(t.base?' base':'')+'" style="--c:'+t.color+'"'+(t.base?' title="기본 색 (고정)"':' draggable="true"')+' data-act="pickColor" data-id="'+t.id+'" data-g="'+(t.group||'')+'" aria-label="'+esc(t.name)+'"></button><input class="tn cn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="색 이름"></div>'};
-    var zone=function(g,body){return '<div class="zn'+(pk?' tgt':'')+'" data-zone="'+g+'" data-act="dropHere" data-g="'+g+'">'+body+'</div>'};
+    var zone=function(g,body){return '<div class="zn'+(g?' gz':'')+(pk?' tgt':'')+'" data-zone="'+g+'" data-act="dropHere" data-g="'+g+'">'+body+'</div>'};
     h='<p class="hint">새로 만든 색을 끌어서 분류에 놓아요. 폰에서는 색을 누르고 분류 칸을 눌러요. 테두리가 있는 색은 기본 색이라 고정돼요.</p>';
     if(pk){var pt=tagOf(pk);h+='<div class="pickbar"><i style="--c:'+pt.color+'"></i><span class="tx">'+esc(pt.name)+'</span><button class="mini" data-act="pickFilter" data-id="'+pk+'">모아보기</button>'+(pt.base?'':'<button class="mini" data-act="rmTag" data-id="'+pk+'">삭제</button>')+'<button class="mini" data-act="unpick">선택 해제</button></div>'}
     var un=S.tags.filter(function(t){return !t.group});
