@@ -119,7 +119,23 @@ textarea{resize:vertical;min-height:64px}
 .x{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
 .x:hover{background:var(--soft)}
 .li{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pickbar{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:4px 0 2px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.pickbar i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.pickbar .tx{flex:1;min-width:0;font-size:14px;font-weight:600}
+.zn{display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px 10px;min-height:64px;margin-top:8px;padding:14px;border:1px dashed var(--line);border-radius:12px;transition:background .12s,border-color .12s}
+.zn .hint{margin:0;align-self:center;font-size:12px}
+.zn.tgt,body.dragging .zn{border-color:var(--mute)}
+.zn.over{background:var(--soft);border:1px solid var(--ink)}
+.ci{display:flex;flex-direction:column;align-items:center;gap:4px;width:62px}
+.cdot{width:30px;height:30px;border-radius:50%;background:var(--c);cursor:grab;flex:none;padding:0;border:0}
+.cdot:active{cursor:grabbing}
+.cdot.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+.cdot.plus{background:transparent;border:1px dashed var(--mute);color:var(--mute);display:grid;place-items:center;font-size:17px;cursor:pointer;box-sizing:border-box}
+.ci.add{position:relative;cursor:pointer;height:30px;justify-content:flex-start}
+.ci.add input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0;cursor:pointer}
+.tn.cn{font-size:11px;text-align:center;padding:2px 0;width:100%;text-overflow:ellipsis;color:var(--mute)}
 .gh{display:flex;align-items:center;gap:8px;padding:16px 0 4px;border-top:1px solid var(--ink)}
+.gh input{flex:1;min-width:0}
 .gh .gn{font-weight:700;font-size:15px;flex:1;min-width:0}
 .gh .gl{font-size:13px;font-weight:700;color:var(--mute)}
 .mv{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:4px 6px;max-width:96px;width:auto}
@@ -222,6 +238,7 @@ function tagForColor(c){
   if(!f){f={id:uid(),name:defName(),color:k};S.tags.push(f)}
   return f;
 }
+function moveTag(id,g){var t=tagOf(id);if(t){t.group=g||null;save()}V.pick=null}
 function groupOf(id){return (S.groups||[]).filter(function(g){return g.id===id})[0]||null}
 function syncTags(){
   var ch=false;
@@ -240,7 +257,7 @@ function syncTags(){
 }
 syncTags();
 
-var V={dh:[],y:now.getFullYear(),m:now.getMonth(),sel:TODAY,filter:null,fg:null,type:'event',ftags:[],draft:'',editing:null,sheet:null,reset:null};
+var V={dh:[],y:now.getFullYear(),m:now.getMonth(),sel:TODAY,filter:null,fg:null,pick:null,type:'event',ftags:[],draft:'',editing:null,sheet:null,reset:null};
 var $app=document.getElementById('app'),$sheet=document.getElementById('sheet');
 
 function entriesOn(d){return S.entries.filter(function(e){return e.date===d}).sort(function(a,b){return (a.type===b.type?0:a.type==='event'?-1:1)})}
@@ -616,22 +633,18 @@ function renderSheet(){
     if(list.length<K.max)h+='<input id="s-in" placeholder="'+K.ph+'">'+(s.k==='books'?'<input id="s-memo" placeholder="적용하고 싶은 내용 (선택)">':'')+'<button class="btn" data-act="addSet">추가</button>';else h+='<p class="hint">최대 '+K.max+'개까지 정할 수 있어요.</p>';
     h=shell(K.name,h);
   }else if(s.kind==='tags'){
-    var gs=S.groups||[];
-    var trow=function(t){return '<div class="li"><button class="dot" style="--c:'+t.color+'" data-act="cycleColor" data-id="'+t.id+'" aria-label="색 바꾸기"></button><input class="tn tx" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="태그 이름"><select class="mv" data-mv="'+t.id+'" aria-label="분류"><option value="">분류 안 함</option>'+gs.map(function(g){return '<option value="'+g.id+'"'+(t.group===g.id?' selected':'')+'>'+esc(g.name)+'</option>'}).join('')+'</select><button class="mini" data-act="pickFilter" data-id="'+t.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+t.id+'">삭제</button></div>'};
-    h='<p class="hint">형광펜 색 하나가 태그 하나예요. 칠하면 여기에 생기고, 분류는 나중에 정해도 돼요.</p>';
+    var gs=S.groups||[],pk=tagOf(V.pick)?V.pick:null;V.pick=pk;
+    var item=function(t){return '<div class="ci"><button class="cdot'+(pk===t.id?' sel':'')+'" style="--c:'+t.color+'" draggable="true" data-act="pickColor" data-id="'+t.id+'" data-g="'+(t.group||'')+'" aria-label="'+esc(t.name)+'"></button><input class="tn cn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="색 이름"></div>'};
+    var zone=function(g,body){return '<div class="zn'+(pk?' tgt':'')+'" data-zone="'+g+'" data-act="dropHere" data-g="'+g+'">'+body+'</div>'};
+    h='<p class="hint">색을 끌어서 분류에 놓아요. 폰에서는 색을 누르고 분류 칸을 눌러요.</p>';
+    if(pk){var pt=tagOf(pk);h+='<div class="pickbar"><i style="--c:'+pt.color+'"></i><span class="tx">'+esc(pt.name)+'</span><button class="mini" data-act="pickFilter" data-id="'+pk+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+pk+'">삭제</button><button class="mini" data-act="unpick">선택 해제</button></div>'}
+    var un=S.tags.filter(function(t){return !t.group});
+    h+='<div class="gh"><div class="tx gl">미분류</div></div>'+zone('',un.map(item).join('')+'<label class="ci add" aria-label="새 색"><span class="cdot plus">+</span><input type="color" data-nc="1" value="#ffd400"></label>'+(un.length?'':'<span class="hint">칠하거나 +로 색을 만들어요</span>'));
     gs.forEach(function(g){
       var ts=S.tags.filter(function(t){return t.group===g.id});
-      h+='<div class="gh"><input class="tn gn" data-gid="'+g.id+'" value="'+esc(g.name)+'" aria-label="분류 이름"><button class="mini" data-act="pickGroup" data-id="'+g.id+'">모아보기</button><button class="mini" data-act="rmGroup" data-id="'+g.id+'">삭제</button></div>'+(ts.length?ts.map(trow).join(''):'<div class="none">아래 색의 분류 칸에서 이 분류를 골라요.</div>');
+      h+='<div class="gh"><input class="tn gn" data-gid="'+g.id+'" value="'+esc(g.name)+'" aria-label="분류 이름"><button class="mini" data-act="pickGroup" data-id="'+g.id+'">모아보기</button><button class="mini" data-act="rmGroup" data-id="'+g.id+'">삭제</button></div>'+zone(g.id,ts.length?ts.map(item).join(''):'<span class="hint">여기에 색을 놓아요</span>');
     });
-    var un=S.tags.filter(function(t){return !t.group});
-    h+='<div class="gh"><div class="tx gl">분류 안 함</div></div>'+(un.length?un.map(trow).join(''):'<div class="none">분류하지 않은 색이 없어요.</div>');
-    h+='<div class="fl" style="margin-top:18px">새 분류</div><input id="g-in" placeholder="예: 실행, 독서, 나만의 생각"><button class="btn" data-act="addGroup" style="margin-top:8px">분류 만들기</button>';
-    var names=S.tags.map(function(t){return t.name}),sug=[M.t].concat(M.books,M.focus,M.exp).filter(function(x){return x&&names.indexOf(x)<0&&x.length<=14});
-    if(sug.length)h+='<div class="fl" style="margin-top:18px">이번 달 설정에서 색 만들기</div><div class="tagpick">'+sug.map(function(x){return '<button class="chip ghost" data-act="sugTag" data-n="'+esc(x)+'">+ '+esc(x)+'</button>'}).join('')+'</div>';
-    var usedC=S.tags.map(function(t){return t.color}),free=PAL.filter(function(c){return usedC.indexOf(c)<0});
-    if(!free.length)h+='<p class="hint">색 8개를 모두 쓰고 있어요. 색 하나에 태그 하나라서 더 만들 수 없어요.</p>';
-    else{if(usedC.indexOf(PAL[s.pc||0])>-1)s.pc=PAL.indexOf(free[0]);
-    h+='<div class="fl" style="margin-top:18px">새 색 태그</div><input id="t-in" placeholder="태그 이름"><div class="pal" id="t-pal">'+PAL.map(function(c,i){var u=usedC.indexOf(c)>-1;return '<button style="--c:'+c+'" class="'+(i===(s.pc||0)?'on':'')+(u?' used':'')+'"'+(u?' disabled':'')+' data-act="pickPal" data-i="'+i+'" aria-label="색 '+(i+1)+'"></button>'}).join('')+'</div><button class="btn" data-act="addTag">태그 추가</button>'}
+    h+='<div class="gh"><input id="g-in" placeholder="새 분류 이름 (예: 실행, 독서, 나만의 생각)" aria-label="새 분류"><button class="mini" data-act="addGroup">만들기</button></div>';
     h=shell('TAGS',h);
   }
   $sheet.innerHTML=h;
@@ -675,6 +688,9 @@ var A={
   today:function(){V.y=now.getFullYear();V.m=now.getMonth();V.sel=TODAY;V.filter=null},
   sel:function(b){V.sel=b.dataset.d;var p=V.sel.split('-');V.y=+p[0];V.m=+p[1]-1;if(V.editing)resetForm()},
   filterAll:function(){V.filter=null;V.fg=null},
+  pickColor:function(b){var id=b.dataset.id;if(V.pick&&V.pick!==id){moveTag(V.pick,b.dataset.g);return}V.pick=V.pick===id?null:id},
+  dropHere:function(b){if(V.pick)moveTag(V.pick,b.dataset.g)},
+  unpick:function(){V.pick=null},
   filterGroup:function(b){V.fg=V.fg===b.dataset.id?null:b.dataset.id;V.filter=null},
   pickGroup:function(b){V.fg=b.dataset.id;V.filter=null;V.sheet=null},
   addGroup:function(){var v=document.getElementById('g-in').value.trim();if(!v||S.groups.some(function(g){return g.name===v}))return;S.groups.push({id:uid(),name:v});save()},
@@ -703,7 +719,7 @@ var A={
   openSet:function(b){V.sheet={kind:'set',k:b.dataset.k}},
   openTags:function(){V.sheet={kind:'tags',pc:0}},
   openReset:function(){var k=mkey(V.y,V.m),nm=new Date(V.y,V.m+1,1),nk=mkey(nm.getFullYear(),nm.getMonth()),N=S.months[nk]||{t:'',d:''};V.reset={step:1,ev:{},set:{},t:N.t||'',d:N.d||''}},
-  closeSheet:function(){V.sheet=null;V.reset=null},
+  closeSheet:function(){V.sheet=null;V.reset=null;V.pick=null},
   closeOv:function(b,e){if(e.target===b){V.sheet=null;V.reset=null}},
   saveIntent:function(){var M=mon(mkey(V.y,V.m));M.t=document.getElementById('i-t').value.trim();M.d=document.getElementById('i-d').value.trim();V.sheet=null;save()},
   addSet:function(){var v=document.getElementById('s-in').value.trim(),M=mon(mkey(V.y,V.m)),K=KINDS[V.sheet.k];if(v&&M[V.sheet.k].length<K.max){M[V.sheet.k].push(v);if(V.sheet.k==='books'){M.bmemo=M.bmemo||[];M.bmemo[M.books.length-1]=(document.getElementById('s-memo')||{value:''}).value.trim()}save()}},
@@ -738,10 +754,17 @@ document.addEventListener('click',function(e){
   var b=e.target.closest('[data-act]');if(!b)return;
   /* 드래그로 글자를 고른 직후의 click은 화면을 다시 그리지 않는다 (다시 그리면 선택이 사라짐) */
   if(g0&&!g0.isCollapsed&&g0.rangeCount&&String(g0).trim()&&srcEl(g0.getRangeAt(0).startContainer)&&b.contains(g0.anchorNode))return;
+  if(/^(INPUT|SELECT|TEXTAREA|LABEL)$/.test(e.target.tagName))return;
   var f=A[b.dataset.act];if(!f)return;
   if(b.dataset.act==='closeOv'&&e.target!==b)return;
   f(b,e);render();renderSheet();
 });
+var dragId=null;
+function clearOver(){[].slice.call(document.querySelectorAll('.zn.over')).forEach(function(z){z.classList.remove('over')})}
+document.addEventListener('dragstart',function(e){var d=e.target.closest&&e.target.closest('.cdot[draggable]');if(!d)return;dragId=d.dataset.id;e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move';document.body.classList.add('dragging')});
+document.addEventListener('dragend',function(){dragId=null;document.body.classList.remove('dragging');clearOver()});
+document.addEventListener('dragover',function(e){var z=dragId&&e.target.closest&&e.target.closest('[data-zone]');if(!z)return;e.preventDefault();e.dataTransfer.dropEffect='move';if(!z.classList.contains('over')){clearOver();z.classList.add('over')}});
+document.addEventListener('drop',function(e){var z=dragId&&e.target.closest&&e.target.closest('[data-zone]');if(!z)return;e.preventDefault();var id=dragId;dragId=null;document.body.classList.remove('dragging');moveTag(id,z.dataset.zone);render();renderSheet()});
 document.addEventListener('input',function(e){
   var el=e.target,bd=el.dataset&&el.dataset.bind;if(!bd)return;
   if(bd==='draft'){adj('b',V.draft,el.value);V.draft=el.value;mirs()}
@@ -751,6 +774,7 @@ document.addEventListener('input',function(e){
 });
 document.addEventListener('change',function(e){
   var el=e.target;
+  if(el.dataset&&el.dataset.nc){tagForColor(el.value);save();render();renderSheet();return}
   if(el.dataset&&el.dataset.m==='pick'){
     var c=el.value;picking=false;if(!HM)return;
     if(HM.mode==='create')applyHl(null,c);
