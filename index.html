@@ -152,6 +152,22 @@ textarea{resize:vertical;min-height:64px}
 .tagbar .chip.lift{opacity:.3}
 .tagbar .chip.grp.over{outline:2px solid var(--ink);outline-offset:2px;transform:scale(1.08)}
 .tdg.chipg{width:auto;height:auto;margin:0;border-radius:999px;padding:6px 12px;background:var(--bg);color:var(--ink);font-size:13px;white-space:nowrap;border:1px solid var(--ink);transform:translate(-50%,-140%)}
+/* 부드러운 움직임 */
+.ov.enter{animation:ovIn .24s ease-out}
+.ov.enter .sh{animation:shIn .34s cubic-bezier(.2,.85,.25,1)}
+.ov.leave{animation:ovOut .2s ease-in forwards;pointer-events:none}
+.ov.leave .sh{animation:shOut .2s ease-in forwards}
+@keyframes ovIn{from{background:rgba(0,0,0,0)}to{background:rgba(0,0,0,.45)}}
+@keyframes ovOut{from{background:rgba(0,0,0,.45)}to{background:rgba(0,0,0,0)}}
+@keyframes shIn{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
+@keyframes shOut{from{transform:none;opacity:1}to{transform:translateY(28px);opacity:0}}
+.chip,.btn,.mini,.cell,.chk,.sets button,.x,.seg button,.calbar button{transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .15s ease,opacity .2s ease}
+.chip:active,.btn:active,.sets button:active,.calbar button:active,.seg button:active{transform:scale(.96)}
+.cell:active{transform:scale(.97)}
+.chk:active{transform:scale(.88)}
+.x:active{transform:rotate(90deg) scale(.9)}
+.intent{transition:opacity .2s ease}
+.intent:active{opacity:.7}
 .tdg{position:fixed;z-index:50;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.35);animation:tdgIn .12s ease-out}
 @keyframes tdgIn{from{transform:scale(.6);opacity:.4}to{transform:scale(1);opacity:1}}
 body.dragging .zn{border-color:var(--ink);border-style:dashed}
@@ -656,9 +672,22 @@ window.addEventListener('resize',function(){if(HM||TS)hideMenu()});
 
 /* sheets */
 function shell(title,body){return '<div class="ov" data-act="closeOv"><div class="sh" role="dialog" aria-label="'+esc(title)+'"><div class="hd"><h2>'+esc(title)+'</h2><button class="x" data-act="closeSheet" aria-label="닫기">&#10005;</button></div>'+body+'</div></div>'}
+var shLeave=0;
+function setSheet(html){
+  var cur=$sheet.querySelector('.ov'),csh=$sheet.querySelector('.sh'),wasOpen=!!cur&&!cur.classList.contains('leave'),top=csh?csh.scrollTop:0;
+  if(!html){
+    if(!cur||cur.classList.contains('leave')){if(!cur)$sheet.innerHTML='';return}
+    cur.classList.add('leave');clearTimeout(shLeave);
+    shLeave=setTimeout(function(){if(!V.sheet&&!V.reset)$sheet.innerHTML=''},200);return}
+  clearTimeout(shLeave);
+  $sheet.innerHTML=html;
+  var ov=$sheet.querySelector('.ov'),sh=$sheet.querySelector('.sh');
+  if(sh&&wasOpen)sh.scrollTop=top;
+  if(ov&&!wasOpen)ov.classList.add('enter');
+}
 function renderSheet(){
-  var s=V.sheet;if(!s&&!V.reset){$sheet.innerHTML='';return}
-  if(V.reset){$sheet.innerHTML=resetSheet();return}
+  var s=V.sheet;if(!s&&!V.reset){setSheet('');return}
+  if(V.reset){setSheet(resetSheet());return}
   var k=mkey(V.y,V.m),M=mon(k),h='';
   if(s.kind==='intent'){
     h=shell('이번 달의 컨셉','<div><div class="fl">컨셉 이름</div><input id="i-t" value="'+esc(M.t)+'" placeholder="예: 몰입의 달"></div><div><div class="fl">한 줄 설명 (비워도 돼요)</div><input id="i-d" value="'+esc(M.d)+'" placeholder="예: 완벽보다 실행에 집중"></div><p class="hint">예시: 몰입의 달 / 호기심의 달 / 덜어내는 달 / 나에게 집중하는 달</p><button class="btn" data-act="saveIntent">저장</button>');
@@ -682,7 +711,7 @@ function renderSheet(){
     h+='<div class="gh"><input id="g-in" placeholder="새 분류 이름 (예: 실행, 독서, 나만의 생각)" aria-label="새 분류" enterkeyhint="done" autocomplete="off"><button class="addg" data-act="addGroup">만들기</button></div>';
     h=shell('TAGS',h);
   }
-  $sheet.innerHTML=h;
+  setSheet(h);
 }
 
 /* reset */
