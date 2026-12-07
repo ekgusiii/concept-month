@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261207-1320">
+<meta name="app-build" content="20261207-1340">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -143,12 +143,12 @@ textarea{resize:vertical;min-height:64px}
 .ci{display:flex;flex-direction:column;align-items:center;gap:4px;width:62px}
 .cdot{width:30px;height:30px;border-radius:50%;background:var(--c);cursor:grab;flex:none;padding:0;border:0}
 .cdot:active{cursor:grabbing}
-.cdot[data-act=pickColor]:not(.base){touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.cdot[data-act=pickColor]{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .sh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sh input,.sh textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .cdot{-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
-.cdot[data-act=pickColor]:not(.base){transition:transform .12s ease,opacity .12s}
-.cdot[data-act=pickColor]:not(.base):active{transform:scale(1.18)}
+.cdot[data-act=pickColor]{transition:transform .12s ease,opacity .12s}
+.cdot[data-act=pickColor]:active{transform:scale(1.18)}
 .cdot.lift{opacity:.25;transform:scale(.8)}
 .tagbar,.tagbar *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tagbar .chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -321,7 +321,7 @@ function tagForColor(c){
   if(!f){f={id:uid(),name:defName(),color:k};S.tags.push(f)}
   return f;
 }
-function moveTag(id,g){var t=tagOf(id);if(t&&!t.base){t.group=g||null;save()}V.pick=null}
+function moveTag(id,g){var t=tagOf(id);if(t){t.group=g||null;save()}V.pick=null}
 function groupOf(id){return (S.groups||[]).filter(function(g){return g.id===id})[0]||null}
 function syncTags(){
   var ch=false;
@@ -731,7 +731,7 @@ function renderSheet(){
     h=shell(K.name,h);
   }else if(s.kind==='tags'){
     var gs=S.groups||[],pk=tagOf(V.pick)?V.pick:null;V.pick=pk;
-    var item=function(t){return '<div class="ci"><button class="cdot'+(pk===t.id?' sel':'')+(t.base?' base':'')+'" style="--c:'+t.color+'"'+(t.base?' title="기본 색 (고정)"':(TOUCH?'':' draggable="true"'))+' data-act="pickColor" data-id="'+t.id+'" data-g="'+(t.group||'')+'" aria-label="'+esc(t.name)+'"></button><input class="tn cn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="색 이름"></div>'};
+    var item=function(t){return '<div class="ci"><button class="cdot'+(pk===t.id?' sel':'')+(t.base?' base':'')+'" style="--c:'+t.color+'"'+(TOUCH?'':' draggable="true"')+' data-act="pickColor" data-id="'+t.id+'" data-g="'+(t.group||'')+'" aria-label="'+esc(t.name)+'"></button><input class="tn cn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="색 이름"></div>'};
     var zone=function(g,body){return '<div class="zn'+(g?' gz':'')+(pk?' tgt':'')+'" data-zone="'+g+'" data-act="dropHere" data-g="'+g+'">'+body+'</div>'};
     h='<p class="hint">새로 만든 색을 끌어서 분류에 놓아요. 폰에서는 색을 누르고 분류 칸을 눌러요. 테두리가 있는 색은 기본 색이라 고정돼요.</p>';
     if(pk){var pt=tagOf(pk);h+='<div class="pickbar"><i style="--c:'+pt.color+'"></i><span class="tx">'+esc(pt.name)+'</span><button class="mini" data-act="pickFilter" data-id="'+pk+'">모아보기</button>'+(pt.base?'':'<button class="mini" data-act="rmTag" data-id="'+pk+'">삭제</button>')+'<button class="mini" data-act="unpick">선택 해제</button></div>'}
@@ -871,7 +871,7 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
   function zoneAt(x,y){if(gh)gh.style.display='none';var el=document.elementFromPoint(x,y);if(gh)gh.style.display='';return el&&el.closest?el.closest('[data-zone]'):null}
   function stop(){cancelAnimationFrame(raf);raf=0;if(srcDot)srcDot.classList.remove('lift');srcDot=null;if(gh&&gh.parentNode)gh.parentNode.removeChild(gh);gh=null;st=null;document.body.classList.remove('dragging');clearOver()}
   document.addEventListener('touchstart',function(e){
-    var d=e.target.closest&&e.target.closest('.cdot[data-act=pickColor]:not(.base)');
+    var d=e.target.closest&&e.target.closest('.cdot[data-act=pickColor]');
     if(!d||e.touches.length!==1){st=null;return}
     try{var sl=window.getSelection();if(sl)sl.removeAllRanges()}catch(x){}
     var t=e.touches[0];srcDot=d;st={id:d.dataset.id,x:t.clientX,y:t.clientY,moved:false,c:getComputedStyle(d).backgroundColor};
@@ -929,7 +929,7 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
     if(!c||e.touches.length!==1)return;
     if(c.classList.contains('ghost'))return;
     e.preventDefault();clearSel();
-    var t0=e.touches[0],b=c.closest('.tagbar'),tg=c.dataset.act==='filter'?tagOf(c.dataset.id):null,movable=!!(tg&&!tg.base);
+    var t0=e.touches[0],b=c.closest('.tagbar'),tg=c.dataset.act==='filter'?tagOf(c.dataset.id):null,movable=!!tg;
     st={el:c,id:c.dataset.id,x:t0.clientX,y:t0.clientY,bar:b,sl:b?b.scrollLeft:0,drag:false,scrolled:false,movable:movable,mode:c.dataset.g?'out':'in'};
     if(movable){
       c.classList.add('hold');
