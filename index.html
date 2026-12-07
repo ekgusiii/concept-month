@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261207-0610">
+<meta name="app-build" content="20261207-1300">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -924,7 +924,7 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
   function auto(){raf=0;if(!st||!st.drag)return;var b=st.bar||bar();if(!b)return;var r=b.getBoundingClientRect(),sp=0;if(fx<r.left+50)sp=-8;else if(fx>r.right-50)sp=8;if(sp){b.scrollLeft+=sp;raf=requestAnimationFrame(auto)}}
   function stop(){[].forEach.call(document.querySelectorAll('.tagbar.sub.leaving'),function(x){x.classList.remove('leaving')});clearTimeout(tm);cancelAnimationFrame(raf);cancelAnimationFrame(fr);raf=0;fr=0;mv=null;document.body.classList.remove('chipdrag');if(st&&st.el)st.el.classList.remove('hold','lift');if(gh&&gh.parentNode)gh.parentNode.removeChild(gh);gh=null;st=null;clr()}
   function clearSel(){try{var sl=window.getSelection();if(sl)sl.removeAllRanges()}catch(x){}}
-  document.addEventListener('touchstart',function(e){
+  function on_touchstart(e){
     var c=e.target.closest&&e.target.closest('.tagbar .chip');
     if(!c||e.touches.length!==1)return;
     if(c.classList.contains('ghost'))return;
@@ -935,8 +935,9 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
       c.classList.add('hold');
       tm=setTimeout(function(){if(!st||st.scrolled)return;st.drag=true;c.classList.add('lift');gh=document.createElement('div');gh.className='tdg chipg';gh.textContent=c.textContent;gh.style.transform=pos(st.x,st.y-34);document.body.appendChild(gh);document.body.classList.add('chipdrag');try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}},260);
     }
-  },{passive:false});
-  document.addEventListener('touchmove',function(e){
+  }
+  document.addEventListener('touchstart',on_touchstart,{passive:false});
+  function on_touchmove(e){
     if(!st)return;var t=e.touches[0];
     if(!st.drag){
       var dx=t.clientX-st.x,dy=t.clientY-st.y;
@@ -947,8 +948,9 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
     e.preventDefault();fx=t.clientX;mv={x:t.clientX,y:t.clientY};
     if(!fr)fr=requestAnimationFrame(function(){fr=0;if(!gh||!mv||!st)return;gh.style.transform=pos(mv.x,mv.y-34);if(st.mode==='out'){var o=isOut(mv.y);gh.classList.toggle('out',o);var sb=document.querySelector('.tagbar.sub');if(sb)sb.classList.toggle('leaving',o);return}var g=grpAt(mv.x,mv.y);[].forEach.call(document.querySelectorAll('.tagbar .chip.over'),function(c){if(c!==g)c.classList.remove('over')});if(g)g.classList.add('over')});
     if(!raf)raf=requestAnimationFrame(auto);
-  },{passive:false});
-  document.addEventListener('touchend',function(e){
+  }
+  document.addEventListener('touchmove',on_touchmove,{passive:false});
+  function on_touchend(e){
     if(!st)return;
     var s0=st;
     if(s0.drag){
@@ -1011,10 +1013,33 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
       }
     }else{
       var el=s0.el,sc=s0.scrolled;stop();
-      if(!sc&&el&&el.isConnected){e.preventDefault();el.click()}
+      if(!sc&&el&&el.isConnected&&!e.mouse){e.preventDefault();el.click()}
     }
-  },{passive:false});
+  }
+  document.addEventListener('touchend',on_touchend,{passive:false});
   document.addEventListener('touchcancel',function(){stop()},{passive:true});
+  /* 마우스(맥북·PC): 같은 동작을 마우스로 — 칩을 꾹 누른 채 끌어서 분류에 넣고 빼기 */
+  if(!(window.matchMedia&&matchMedia('(hover: none) and (pointer: coarse)').matches)){
+    var md=false;
+    var fk=function(e){var p={clientX:e.clientX,clientY:e.clientY};return {mouse:true,target:e.target,touches:[p],changedTouches:[p],cancelable:true,preventDefault:function(){}}};
+    document.addEventListener('mousedown',function(e){
+      if(e.button!==0)return;
+      var c=e.target.closest&&e.target.closest('.tagbar .chip');
+      if(!c||c.classList.contains('ghost'))return;
+      md=true;on_touchstart(fk(e));
+    });
+    document.addEventListener('mousemove',function(e){if(!md||!st)return;on_touchmove(fk(e))});
+    document.addEventListener('mouseup',function(e){
+      if(!md)return;md=false;
+      var dragged=st&&st.drag;
+      on_touchend(fk(e));
+      if(dragged){
+        var kill=function(ev){ev.stopPropagation();ev.preventDefault()};
+        document.addEventListener('click',kill,{capture:true,once:true});
+        setTimeout(function(){document.removeEventListener('click',kill,true)},400);
+      }
+    });
+  }
   document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('.tagbar .chip'))e.preventDefault()});
   document.addEventListener('selectstart',function(e){var n=e.target&&(e.target.nodeType===1?e.target:e.target.parentElement);if(n&&n.closest&&n.closest('.tagbar'))e.preventDefault()});
 })();
