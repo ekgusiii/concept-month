@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261207-1300">
+<meta name="app-build" content="20261207-1320">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -900,7 +900,7 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
 
 /* 홈: 태그 칩 터치를 직접 처리 — 길게 누르면 끌어서 분류(부모) 칩에 넣기, 톡 누르면 선택, 옆으로 쓸면 스크롤 */
 (function(){
-  var st=null,gh=null,tm=0,raf=0,fx=0,fr=0,mv=null;
+  var st=null,gh=null,tm=0,raf=0,fx=0,fr=0,mv=null;var startDrag=null;
   function pos(x,y){return 'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)'}
   function flipRender(fn){
     var b0=bar(),sl=b0?b0.scrollLeft:0,m={},key=function(c){return (c.dataset.act||'')+':'+(c.dataset.id||'')};
@@ -933,7 +933,7 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
     st={el:c,id:c.dataset.id,x:t0.clientX,y:t0.clientY,bar:b,sl:b?b.scrollLeft:0,drag:false,scrolled:false,movable:movable,mode:c.dataset.g?'out':'in'};
     if(movable){
       c.classList.add('hold');
-      tm=setTimeout(function(){if(!st||st.scrolled)return;st.drag=true;c.classList.add('lift');gh=document.createElement('div');gh.className='tdg chipg';gh.textContent=c.textContent;gh.style.transform=pos(st.x,st.y-34);document.body.appendChild(gh);document.body.classList.add('chipdrag');try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}},260);
+      startDrag=function(){if(!st||st.scrolled||st.drag)return;st.drag=true;c.classList.add('lift');gh=document.createElement('div');gh.className='tdg chipg';gh.textContent=c.textContent;gh.style.transform=pos(st.x,st.y-34);document.body.appendChild(gh);document.body.classList.add('chipdrag');try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}};tm=setTimeout(startDrag,260);
     }
   }
   document.addEventListener('touchstart',on_touchstart,{passive:false});
@@ -1028,7 +1028,12 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
       if(!c||c.classList.contains('ghost'))return;
       md=true;on_touchstart(fk(e));
     });
-    document.addEventListener('mousemove',function(e){if(!md||!st)return;on_touchmove(fk(e))});
+    document.addEventListener('mousemove',function(e){
+      if(!md||!st)return;
+      /* 마우스는 꾹 누르지 않아도, 누른 채 조금만 움직이면 바로 끌기 시작 */
+      if(!st.drag&&st.movable&&startDrag&&(Math.abs(e.clientX-st.x)>4||Math.abs(e.clientY-st.y)>4)){clearTimeout(tm);startDrag()}
+      on_touchmove(fk(e))
+    });
     document.addEventListener('mouseup',function(e){
       if(!md)return;md=false;
       var dragged=st&&st.drag;
