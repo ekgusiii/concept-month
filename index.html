@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261207-1340">
+<meta name="app-build" content="20261207-1420">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -963,7 +963,10 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
         /* 분류 밖으로 빼내기: 칩이 호를 그리며 미분류 줄의 새 자리로 날아가 앉는다 */
         if(ghost)ghost.classList.remove('out');
         [].forEach.call(document.querySelectorAll('.tagbar.sub.leaving'),function(x){x.classList.remove('leaving')});
-                flipRender(function(){moveTag(id,'');render();renderSheet()});
+        /* 빼기: 점이 떠 있는 칩이 아니라, 분류 칩 안 자기 점에서 출발한다 (놓은 곳과 상관없이 항상 같은 경로) */
+        var ox=null,oy=null;
+        (function(){var gc=document.querySelector('.tagbar:not(.sub) .chip.grp[data-id="'+ogid+'"]');if(!gc)return;var ids=S.tags.filter(function(t){return t.group===ogid}).map(function(t){return t.id}),ix=ids.indexOf(id),ds=gc.querySelectorAll('.stk i'),od=ds[ix>=0&&ix<ds.length?ix:ds.length-1];if(!od)return;var r0=od.getBoundingClientRect();ox=r0.left+r0.width/2;oy=r0.top+r0.height/2})();
+        flipRender(function(){moveTag(id,'');render();renderSheet()});
         var nc=document.querySelector('.tagbar:not(.sub) .chip[data-act=filter][data-id="'+id+'"]');
         if(nc){
           var mb=nc.closest('.tagbar'),mr=mb.getBoundingClientRect(),c0=nc.getBoundingClientRect();
@@ -976,8 +979,9 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
             dot.style.cssText='position:fixed;left:0;top:0;width:10px;height:10px;border-radius:50%;z-index:50;pointer-events:none;will-change:transform;background:'+(tgc?tgc.color:'var(--ink)');
             document.body.appendChild(dot);
             var D1=function(x,y,sc){return 'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+sc+')'};
-            ghost.animate([{opacity:1,transform:PP(gx,gy,0,1)},{opacity:0,transform:PP(gx,gy,0,.4)}],{duration:140,easing:'ease-in',fill:'forwards'});
-            dot.animate([{transform:D1(gx,gy,1.7)},{transform:D1(ex,ey,1)}],{duration:380,easing:'cubic-bezier(.45,0,.2,1)',fill:'forwards'}).onfinish=function(){if(dot.parentNode)dot.parentNode.removeChild(dot);if(ghost.parentNode)ghost.parentNode.removeChild(ghost);land()};
+            ghost.animate([{opacity:1,transform:PP(gx,gy,0,1)},{opacity:0,transform:PP(gx,gy,0,.7)}],{duration:120,easing:'ease-in',fill:'forwards'});
+            var sx=ox==null?gx:ox,sy=oy==null?gy:oy;
+            dot.animate([{transform:D1(sx,sy,1.3)},{transform:D1((sx+ex)/2,(sy+ey)/2-10,1.35),offset:.5},{transform:D1(ex,ey,1)}],{duration:340,easing:'cubic-bezier(.2,.7,.2,1)',fill:'forwards'}).onfinish=function(){if(dot.parentNode)dot.parentNode.removeChild(dot);if(ghost.parentNode)ghost.parentNode.removeChild(ghost);land()};
           }else{if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);land()}
         }else if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
         return;
