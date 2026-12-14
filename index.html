@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1640">
+<meta name="app-build" content="20261214-1700">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,6 +25,10 @@ textarea{resize:vertical;min-height:64px}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
 .cr{max-width:760px;margin:-40px auto 0;padding:0 16px 40px;font-size:11px;letter-spacing:.08em;color:var(--mute)}
 .lab{font-size:11px;letter-spacing:.14em;font-weight:600;color:var(--mute);text-transform:uppercase}
+.gh{margin:0;padding:8px 12px 10px;font-size:11px;color:var(--mute);border-top:1px solid var(--line)}
+#undo{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;padding:10px 14px 10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:13px;z-index:80;transition:opacity .2s,transform .2s}
+#undo.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#undo button{color:var(--bg);font-weight:700;text-decoration:underline;font-size:13px;padding:2px 4px}
 </style>
 </head>
 <body>
@@ -65,12 +69,8 @@ textarea{resize:vertical;min-height:64px}
 .dkb i{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none;font-style:normal;display:flex;align-items:center;justify-content:center;transition:transform .15s}
 .dkb.on{background:color-mix(in srgb,var(--c) 22%,transparent);padding-right:10px}
 .dkb.on i{transform:scale(1.15);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--c)}
-.dkb.era{margin-left:auto;gap:5px;padding:0 10px;height:28px;border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;background:var(--bg)}
-.dkb.era svg{width:13px;height:13px;flex:none}
-.dkb.era.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.erasing .dc{cursor:crosshair}
 @media (hover:hover){.b:not(.c):hover::before,.b:not(.o):hover::after{content:'';position:absolute;top:26%;bottom:26%;width:3px;border-radius:2px;background:#ffffffaa;pointer-events:none}.b:not(.c):hover::before{left:3px}.b:not(.o):hover::after{right:3px}}
-.dkb.edit{margin-left:0;gap:5px;padding:0 10px;height:28px;border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;background:var(--bg)}
+.dkb.edit{margin-left:auto;gap:5px;padding:0 10px;height:28px;border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;background:var(--bg)}
 .dkb.edit:hover{color:var(--ink);border-color:var(--ink)}
 .dkb.edit svg{width:13px;height:13px;flex:none}
 .dkb.add i{background:none;border:1.5px dashed var(--mute);color:var(--mute);font-size:13px}
@@ -89,7 +89,7 @@ textarea{resize:vertical;min-height:64px}
 .dc.sel{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .dc.has::after{content:"";position:absolute;top:9px;right:8px;width:5px;height:5px;border-radius:50%;background:var(--mute)}
 .dc.hl{background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.b{position:relative;cursor:grab;touch-action:none;margin:2px;border-radius:6px;color:#fff;font-size:12px;font-weight:700;padding:0 6px;white-space:nowrap;overflow:hidden;align-self:start;height:calc(var(--L) - 4px);line-height:calc(var(--L) - 4px);box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.b{position:relative;cursor:pointer;touch-action:none;margin:2px;border-radius:6px;color:#fff;font-size:12px;font-weight:700;padding:0 6px;white-space:nowrap;overflow:hidden;align-self:start;height:calc(var(--L) - 4px);line-height:calc(var(--L) - 4px);box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .b.c{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
 .b.o{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
 .b.lift{transform:translateY(var(--ly,0)) scale(var(--lift,1.04))!important;box-shadow:0 6px 18px #0008;z-index:5;cursor:grabbing;transition:transform .15s,box-shadow .15s}
@@ -284,7 +284,7 @@ function etitle(e){return e.title||(e.text||'').split('\n')[0]}
 function dockHtml(){
   var b=brushTag();
   return '<div class="dock" id="dock">'+S.tags.map(function(a){var on=b&&a.id===b.id;return '<button class="dkb'+(on?' on':'')+'" data-act="brush" data-id="'+a.id+'" style="--c:'+a.color+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(a.name)+'"><i></i>'+(on?'<span>'+esc(a.name)+'</span>':'')+'</button>'}).join('')
-    +(V.adding?'<form class="dnew"><input id="nt-in" placeholder="새 태그" aria-label="새 태그 이름" autocomplete="off" enterkeyhint="done"></form>':'<button class="dkb add" data-act="newTag" aria-label="새 태그"><i>+</i></button>')+'<button class="dkb era'+(V.erase?' on':'')+'" data-act="toggleErase" aria-pressed="'+(V.erase?'true':'false')+'" aria-label="지우개"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H9l-5-5a2 2 0 0 1 0-3L13 3a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L12 20"/></svg>지우개</button>'
+    +(V.adding?'<form class="dnew"><input id="nt-in" placeholder="새 태그" aria-label="새 태그 이름" autocomplete="off" enterkeyhint="done"></form>':'<button class="dkb add" data-act="newTag" aria-label="새 태그"><i>+</i></button>')
     +'<button class="dkb edit" data-act="openTags" aria-label="태그 색 편집"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx=\"13.5\" cy=\"6.5\" r=\".5\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\"/><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"/></svg>태그</button></div>';
 }
 function week(s){
@@ -312,6 +312,7 @@ function renderCal(){
   var el=document.getElementById('cal');if(!el)return;
   var h=dockHtml()+'<div class="dow">'+DOW.map(function(d){return '<span>'+d+'</span>'}).join('')+'</div>';
   for(var s=weekStart(lo());s<=hi();s+=7)h+=week(s);
+  h+='<p class="gh">막대 · 탭하거나 쓸면 지우기 · 꾹 눌러 끌면 옮기기 · 양끝을 끌면 늘이기</p>';
   el.innerHTML=h;
 }
 function dayPanel(){
@@ -399,6 +400,21 @@ function ghost(days,l,c){
 function paint(days,l){var a=brushTag();if(!a)return;a.days=Array.from(new Set(a.days.concat(days)));setLane(a,days,l);ghost([]);draw();renderDay()}
 function eraseAt(e,d){var b=at(e).find(function(x){return x.classList&&x.classList.contains('b')});if(!b)return;var a=tagOf(b.dataset.a);if(a&&a.days.indexOf(d)>-1){a.days=a.days.filter(function(x){return x!=d});draw()}}
 function endDrag(){document.body.style.cursor='';LIFT=null}
+function rub(e){
+  var ec=cellAt(e);if(!ec)return;var ed=+ec.dataset.d;if(ed===drag.last)return;
+  var lo2=Math.min(drag.last,ed),hi2=Math.max(drag.last,ed);drag.last=ed;
+  var nd=drag.a.days.filter(function(x){return x<lo2||x>hi2});
+  if(nd.length!==drag.a.days.length){drag.erased=true;drag.a.days=nd;draw()}
+}
+function snapTag(a){return {id:a.id,days:a.days.slice(),ln:JSON.parse(JSON.stringify(a.ln||{}))}}
+var undoT=null,undoSnap=null;
+function showUndo(sn){
+  if(!sn)return;undoSnap=sn;
+  var u=document.getElementById('undo');
+  if(!u){u=document.createElement('div');u.id='undo';u.setAttribute('role','status');document.body.appendChild(u)}
+  u.innerHTML='<span>지웠어요</span><button data-act="undo">되돌리기</button>';u.classList.add('on');
+  clearTimeout(undoT);undoT=setTimeout(function(){u.classList.remove('on');undoSnap=null},5000);
+}
 function edgeW(e,r){return Math.max(18,Math.min(e.pointerType==='touch'?44:34,r.width/2.4))}
 
 document.addEventListener('pointerdown',function(e){
@@ -406,13 +422,6 @@ document.addEventListener('pointerdown',function(e){
   if(!(e.target.closest&&e.target.closest('.wk')))return;
   var c=cellAt(e);if(!c)return;
   var d=+c.dataset.d,bar=e.target.closest('.b');e.preventDefault();
-  if(V.erase){
-    /* 지우개: 누른 막대의 태그를 끌고 지나간 날만큼 지운다 */
-    if(!bar)return;var ea=tagOf(bar.dataset.a);if(!ea)return;
-    drag={mode:'er2',a:ea,last:d};
-    if(ea.days.indexOf(d)>-1){ea.days=ea.days.filter(function(x){return x!=d});draw()}
-    return;
-  }
   if(bar){
     var a=tagOf(bar.dataset.a);if(!a)return;
     var r=bar.getBoundingClientRect(),rr=runOf(a,d),rs=rr[0],re=rr[1],edge=edgeW(e,r);
@@ -434,20 +443,14 @@ document.addEventListener('pointermove',function(e){
   if(!drag){
     /* 마우스를 올렸을 때: 가장자리면 늘이기 커서, 몸통이면 옮기기 커서 */
     if(e.pointerType==='mouse'){var hb=e.target.closest&&e.target.closest('.b');
-      if(hb){var hr=hb.getBoundingClientRect(),ew=edgeW(e,hr),near=V.erase?false:((!hb.classList.contains('c')&&e.clientX-hr.left<ew)||(!hb.classList.contains('o')&&hr.right-e.clientX<ew));hb.style.cursor=V.erase?'crosshair':(near?'ew-resize':'grab')}}
+      if(hb){var hr=hb.getBoundingClientRect(),ew=edgeW(e,hr),near=(!hb.classList.contains('c')&&e.clientX-hr.left<ew)||(!hb.classList.contains('o')&&hr.right-e.clientX<ew);hb.style.cursor=near?'ew-resize':''}}
     return;
   }
-  if(drag.mode=='er2'){
-    var ec=cellAt(e);if(!ec)return;var ed=+ec.dataset.d;if(ed===drag.last)return;
-    var lo2=Math.min(drag.last,ed),hi2=Math.max(drag.last,ed);drag.last=ed;
-    var nd=drag.a.days.filter(function(x){return x<lo2||x>hi2});
-    if(nd.length!==drag.a.days.length){drag.a.days=nd;draw()}
-    return;
-  }
+  if(drag.mode=='er2'){rub(e);return}
   if(drag.mode=='hold'){
     if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<8)return;
-    clearTimeout(drag.t);drag.mode='mv';LIFT=drag.a.id;
-    document.querySelectorAll('.b[data-a="'+drag.a.id+'"]').forEach(function(x){x.classList.add('lift')});
+    /* 꾹 누르기(380ms) 전에 움직이면 '쓸어서 지우기', 꾹 누른 뒤에 움직이면 '옮기기' */
+    clearTimeout(drag.t);drag.mode='er2';drag.last=drag.d0;drag.snap=snapTag(drag.a);rub(e);return;
   }
   if(drag.mode=='mv'){
     if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<6)return;
@@ -472,8 +475,11 @@ document.addEventListener('pointerup',function(e){
   if(!drag)return;
   var g=drag;drag=null;
   if(g.mode=='rz'||g.mode=='mv'){draw();renderDay()}
-  if(g.mode=='hold'){clearTimeout(g.t);g.a.days=g.a.days.filter(function(x){return x!=g.d0});draw();renderDay();return}
-  if(g.mode=='er'||g.mode=='er2'){renderDay();return}
+  if(g.mode=='hold'){clearTimeout(g.t);var sn=snapTag(g.a);g.a.days=g.a.days.filter(function(x){return x!=g.d0});draw();renderDay();showUndo(sn);return}
+  if(g.mode=='er2'){
+    if(!g.erased&&g.a.days.indexOf(g.d0)>-1){g.a.days=g.a.days.filter(function(x){return x!=g.d0});draw()}
+    renderDay();showUndo(g.snap);return}
+  if(g.mode=='er'){renderDay();return}
   if(g.mode=='sel'){
     var SD=strDn(V.sel);
     if(g.days.length>1||g.days[0]===SD){paint(g.days,g.l)}
@@ -584,7 +590,7 @@ var A={
   today:function(){V.y=now.getFullYear();V.m=now.getMonth();V.sel=TODAY},
   brush:function(b){S.brush=b.dataset.id;save()},
   newTag:function(){V.adding=true},
-  toggleErase:function(){V.erase=!V.erase;ghost([]);document.body.classList.toggle('erasing',V.erase)},
+  undo:function(){var sn=undoSnap;if(!sn)return;var a=tagOf(sn.id);if(a){a.days=sn.days;a.ln=sn.ln;save()}undoSnap=null;var u=document.getElementById('undo');if(u)u.classList.remove('on')},
   ftype:function(b){V.type=b.dataset.t},
   saveEntry:function(){
     var t=V.draft.replace(/\s+$/,''),ti=(V.dtitle||'').replace(/\s+$/,'');
@@ -719,7 +725,6 @@ document.addEventListener('pointercancel',function(e){chipEnd(e,false)});
 document.addEventListener('click',function(e){if(window.__nc){window.__nc=false;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener('keydown',function(e){
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('intent'))e.target.click();
-  if(e.key==='Escape'&&V.erase&&!(V.sheet||V.reset)){V.erase=false;document.body.classList.remove('erasing');render()}
   if(e.key==='Escape'&&(V.sheet||V.reset)){V.sheet=null;V.reset=null;renderSheet()}
 });
 /* ───── 형광펜: 글자를 고르면 작은 메뉴가 뜨고, 고른 태그로 칠해진다 ───── */
