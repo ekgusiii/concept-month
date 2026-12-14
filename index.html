@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1545">
+<meta name="app-build" content="20261214-1555">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -672,7 +672,15 @@ function chipEnd(e,drop){
   window.__nc=true;setTimeout(function(){window.__nc=false},120);
   if(!drop)return;
   var r=chipDrop(e.clientX,e.clientY),d=tagOf(P.id);if(!d)return;
-  if(r.chip&&r.chip.dataset.id!==P.id){var t=tagOf(r.chip.dataset.id),tg=t&&(t.parent||t.id);if(tg&&tg!==d.id&&!S.tags.some(function(x){return x.parent===d.id}))d.parent=tg}
+  if(r.chip&&r.chip.dataset.id!==P.id){
+    var t=tagOf(r.chip.dataset.id),tg=t&&(t.parent||t.id);
+    if(t&&d.parent&&(t.parent===d.parent||t.id===d.parent)){
+      /* 같은 묶음 안에서 순서 바꾸기 */
+      var bx=r.chip.getBoundingClientRect(),after=e.clientX>bx.left+bx.width/2;
+      S.tags.splice(S.tags.indexOf(d),1);
+      var ti=S.tags.indexOf(t);S.tags.splice(t.id===d.parent?ti+1:(after?ti+1:ti),0,d);
+    }else if(tg&&tg!==d.id&&!S.tags.some(function(x){return x.parent===d.id}))d.parent=tg;
+  }
   else if(!r.chip&&r.el&&r.el.closest('.chips'))d.parent=null;
   save();renderSheet();
 }
