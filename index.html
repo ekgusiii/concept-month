@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1630">
+<meta name="app-build" content="20261214-1640">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -285,7 +285,7 @@ function dockHtml(){
   var b=brushTag();
   return '<div class="dock" id="dock">'+S.tags.map(function(a){var on=b&&a.id===b.id;return '<button class="dkb'+(on?' on':'')+'" data-act="brush" data-id="'+a.id+'" style="--c:'+a.color+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(a.name)+'"><i></i>'+(on?'<span>'+esc(a.name)+'</span>':'')+'</button>'}).join('')
     +(V.adding?'<form class="dnew"><input id="nt-in" placeholder="새 태그" aria-label="새 태그 이름" autocomplete="off" enterkeyhint="done"></form>':'<button class="dkb add" data-act="newTag" aria-label="새 태그"><i>+</i></button>')+'<button class="dkb era'+(V.erase?' on':'')+'" data-act="toggleErase" aria-pressed="'+(V.erase?'true':'false')+'" aria-label="지우개"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H9l-5-5a2 2 0 0 1 0-3L13 3a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L12 20"/></svg>지우개</button>'
-    +'<button class="dkb edit" data-act="openTags" aria-label="태그 편집"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>편집</button></div>';
+    +'<button class="dkb edit" data-act="openTags" aria-label="태그 색 편집"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx=\"13.5\" cy=\"6.5\" r=\".5\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\"/><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"/></svg>태그</button></div>';
 }
 function week(s){
   var L=lo(),H=hi(),SD=strDn(V.sel),cells='',bars='',occ=[],mx=-1;
