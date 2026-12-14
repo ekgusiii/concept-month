@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1605">
+<meta name="app-build" content="20261214-1630">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -59,13 +59,18 @@ textarea{resize:vertical;min-height:64px}
 <style>
 /* 달력: 태그를 고르고 날짜를 끌어서 칠하면 막대가 생긴다 */
 .cal{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
-.dock{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.dock{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
 .dock::-webkit-scrollbar{display:none}
 .dkb{flex:none;display:flex;align-items:center;gap:6px;height:28px;min-width:28px;padding:0 5px;border-radius:14px;font-size:13px;font-weight:600;transition:background .15s}
 .dkb i{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none;font-style:normal;display:flex;align-items:center;justify-content:center;transition:transform .15s}
 .dkb.on{background:color-mix(in srgb,var(--c) 22%,transparent);padding-right:10px}
 .dkb.on i{transform:scale(1.15);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--c)}
-.dkb.edit{margin-left:auto;gap:5px;padding:0 10px;height:28px;border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;background:var(--bg)}
+.dkb.era{margin-left:auto;gap:5px;padding:0 10px;height:28px;border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;background:var(--bg)}
+.dkb.era svg{width:13px;height:13px;flex:none}
+.dkb.era.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.erasing .dc{cursor:crosshair}
+@media (hover:hover){.b:not(.c):hover::before,.b:not(.o):hover::after{content:'';position:absolute;top:26%;bottom:26%;width:3px;border-radius:2px;background:#ffffffaa;pointer-events:none}.b:not(.c):hover::before{left:3px}.b:not(.o):hover::after{right:3px}}
+.dkb.edit{margin-left:0;gap:5px;padding:0 10px;height:28px;border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;background:var(--bg)}
 .dkb.edit:hover{color:var(--ink);border-color:var(--ink)}
 .dkb.edit svg{width:13px;height:13px;flex:none}
 .dkb.add i{background:none;border:1.5px dashed var(--mute);color:var(--mute);font-size:13px}
@@ -279,7 +284,8 @@ function etitle(e){return e.title||(e.text||'').split('\n')[0]}
 function dockHtml(){
   var b=brushTag();
   return '<div class="dock" id="dock">'+S.tags.map(function(a){var on=b&&a.id===b.id;return '<button class="dkb'+(on?' on':'')+'" data-act="brush" data-id="'+a.id+'" style="--c:'+a.color+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(a.name)+'"><i></i>'+(on?'<span>'+esc(a.name)+'</span>':'')+'</button>'}).join('')
-    +(V.adding?'<form class="dnew"><input id="nt-in" placeholder="새 태그" aria-label="새 태그 이름" autocomplete="off" enterkeyhint="done"></form>':'<button class="dkb add" data-act="newTag" aria-label="새 태그"><i>+</i></button>')+'<button class="dkb edit" data-act="openTags" aria-label="태그 편집"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>편집</button></div>';
+    +(V.adding?'<form class="dnew"><input id="nt-in" placeholder="새 태그" aria-label="새 태그 이름" autocomplete="off" enterkeyhint="done"></form>':'<button class="dkb add" data-act="newTag" aria-label="새 태그"><i>+</i></button>')+'<button class="dkb era'+(V.erase?' on':'')+'" data-act="toggleErase" aria-pressed="'+(V.erase?'true':'false')+'" aria-label="지우개"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H9l-5-5a2 2 0 0 1 0-3L13 3a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L12 20"/></svg>지우개</button>'
+    +'<button class="dkb edit" data-act="openTags" aria-label="태그 편집"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>편집</button></div>';
 }
 function week(s){
   var L=lo(),H=hi(),SD=strDn(V.sel),cells='',bars='',occ=[],mx=-1;
@@ -393,15 +399,23 @@ function ghost(days,l,c){
 function paint(days,l){var a=brushTag();if(!a)return;a.days=Array.from(new Set(a.days.concat(days)));setLane(a,days,l);ghost([]);draw();renderDay()}
 function eraseAt(e,d){var b=at(e).find(function(x){return x.classList&&x.classList.contains('b')});if(!b)return;var a=tagOf(b.dataset.a);if(a&&a.days.indexOf(d)>-1){a.days=a.days.filter(function(x){return x!=d});draw()}}
 function endDrag(){document.body.style.cursor='';LIFT=null}
+function edgeW(e,r){return Math.max(18,Math.min(e.pointerType==='touch'?44:34,r.width/2.4))}
 
 document.addEventListener('pointerdown',function(e){
   if(e.button>0)return;
   if(!(e.target.closest&&e.target.closest('.wk')))return;
   var c=cellAt(e);if(!c)return;
   var d=+c.dataset.d,bar=e.target.closest('.b');e.preventDefault();
+  if(V.erase){
+    /* 지우개: 누른 막대의 태그를 끌고 지나간 날만큼 지운다 */
+    if(!bar)return;var ea=tagOf(bar.dataset.a);if(!ea)return;
+    drag={mode:'er2',a:ea,last:d};
+    if(ea.days.indexOf(d)>-1){ea.days=ea.days.filter(function(x){return x!=d});draw()}
+    return;
+  }
   if(bar){
     var a=tagOf(bar.dataset.a);if(!a)return;
-    var r=bar.getBoundingClientRect(),rr=runOf(a,d),rs=rr[0],re=rr[1],edge=Math.max(14,Math.min(28,r.width/2.6));
+    var r=bar.getBoundingClientRect(),rr=runOf(a,d),rs=rr[0],re=rr[1],edge=edgeW(e,r);
     var Lh=!bar.classList.contains('c')&&e.clientX-r.left<edge,Rh=!bar.classList.contains('o')&&r.right-e.clientX<edge;
     var rest=a.days.filter(function(x){return x<rs||x>re});
     if(Lh||Rh){document.body.style.cursor='ew-resize';drag={mode:'rz',a:a,anchor:Lh?re:rs,rest:rest,l:+bar.dataset.l};return}
@@ -417,7 +431,19 @@ document.addEventListener('pointerdown',function(e){
   var bt=brushTag();ghost([d],l,bt?bt.color:null);
 });
 document.addEventListener('pointermove',function(e){
-  if(!drag)return;
+  if(!drag){
+    /* 마우스를 올렸을 때: 가장자리면 늘이기 커서, 몸통이면 옮기기 커서 */
+    if(e.pointerType==='mouse'){var hb=e.target.closest&&e.target.closest('.b');
+      if(hb){var hr=hb.getBoundingClientRect(),ew=edgeW(e,hr),near=V.erase?false:((!hb.classList.contains('c')&&e.clientX-hr.left<ew)||(!hb.classList.contains('o')&&hr.right-e.clientX<ew));hb.style.cursor=V.erase?'crosshair':(near?'ew-resize':'grab')}}
+    return;
+  }
+  if(drag.mode=='er2'){
+    var ec=cellAt(e);if(!ec)return;var ed=+ec.dataset.d;if(ed===drag.last)return;
+    var lo2=Math.min(drag.last,ed),hi2=Math.max(drag.last,ed);drag.last=ed;
+    var nd=drag.a.days.filter(function(x){return x<lo2||x>hi2});
+    if(nd.length!==drag.a.days.length){drag.a.days=nd;draw()}
+    return;
+  }
   if(drag.mode=='hold'){
     if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<8)return;
     clearTimeout(drag.t);drag.mode='mv';LIFT=drag.a.id;
@@ -447,7 +473,7 @@ document.addEventListener('pointerup',function(e){
   var g=drag;drag=null;
   if(g.mode=='rz'||g.mode=='mv'){draw();renderDay()}
   if(g.mode=='hold'){clearTimeout(g.t);g.a.days=g.a.days.filter(function(x){return x!=g.d0});draw();renderDay();return}
-  if(g.mode=='er'){renderDay();return}
+  if(g.mode=='er'||g.mode=='er2'){renderDay();return}
   if(g.mode=='sel'){
     var SD=strDn(V.sel);
     if(g.days.length>1||g.days[0]===SD){paint(g.days,g.l)}
@@ -558,6 +584,7 @@ var A={
   today:function(){V.y=now.getFullYear();V.m=now.getMonth();V.sel=TODAY},
   brush:function(b){S.brush=b.dataset.id;save()},
   newTag:function(){V.adding=true},
+  toggleErase:function(){V.erase=!V.erase;ghost([]);document.body.classList.toggle('erasing',V.erase)},
   ftype:function(b){V.type=b.dataset.t},
   saveEntry:function(){
     var t=V.draft.replace(/\s+$/,''),ti=(V.dtitle||'').replace(/\s+$/,'');
@@ -692,6 +719,7 @@ document.addEventListener('pointercancel',function(e){chipEnd(e,false)});
 document.addEventListener('click',function(e){if(window.__nc){window.__nc=false;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener('keydown',function(e){
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('intent'))e.target.click();
+  if(e.key==='Escape'&&V.erase&&!(V.sheet||V.reset)){V.erase=false;document.body.classList.remove('erasing');render()}
   if(e.key==='Escape'&&(V.sheet||V.reset)){V.sheet=null;V.reset=null;renderSheet()}
 });
 /* ───── 형광펜: 글자를 고르면 작은 메뉴가 뜨고, 고른 태그로 칠해진다 ───── */
