@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1506">
+<meta name="app-build" content="20261214-1525">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -138,9 +138,14 @@ textarea{resize:vertical;min-height:64px}
 .li .tn{flex:1;min-width:80px}
 .cdot{position:relative;width:26px;height:26px;border-radius:50%;background:var(--c);flex:none;cursor:pointer;overflow:hidden;display:block}
 .cdot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0;cursor:pointer}
-.chips{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 14px;min-height:56px}
 .chip{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;background:var(--c);color:var(--k)}
-.chip.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.chip{touch-action:none;user-select:none;-webkit-user-select:none}
+.chip.on{outline:2px solid var(--ink);outline-offset:3px}
+.chip.kid{min-height:32px;font-size:13px;font-weight:500;box-shadow:inset 0 0 0 2px var(--bg)}
+.chip.tgt{outline:2px dashed var(--ink);outline-offset:3px}
+.chip.dragg{position:fixed;z-index:99;pointer-events:none;opacity:.9;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.grp{display:flex;align-items:center;gap:4px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--bg);border:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .tp{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;margin-bottom:16px}
 .tp .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sw{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
@@ -482,9 +487,10 @@ function renderSheet(){
     h=shell(K.name,h);
   }else if(s.kind==='tags'){
     var pc=s.pc||0;
-    h='<p class="hint">태그는 달력에 칠하는 색이에요. 이름과 색을 바꿀 수 있어요.</p>';
+    h='<p class="hint">태그는 달력에 칠하는 색이에요. 칩을 눌러 이름과 색을 바꿔요. 칩을 다른 칩 위로 끌면 그 태그 안에 들어가 자식이 되고, 빈 곳으로 끌어내면 다시 혼자가 돼요.</p>';
     var ot=tagOf(s.open);
-    h+=S.tags.length?'<div class="chips">'+S.tags.map(function(t){return '<button class="chip'+(s.open===t.id?' on':'')+'" data-id="'+t.id+'" style="--c:'+t.color+';--k:'+inkOn(t.color)+'" data-act="openChip">'+esc(t.name)+'</button>'}).join('')+'</div>':'<div class="none">아직 태그가 없어요.</div>';
+    var chip=function(t,kid){return '<button class="chip'+(kid?' kid':'')+(s.open===t.id?' on':'')+'" data-id="'+t.id+'" style="--c:'+t.color+';--k:'+inkOn(t.color)+'" data-act="openChip">'+esc(t.name)+'</button>'};
+    h+=S.tags.length?'<div class="chips">'+S.tags.filter(function(t){return !t.parent}).map(function(r){var kids=S.tags.filter(function(x){return x.parent===r.id});return kids.length?'<div class="grp">'+chip(r,false)+kids.map(function(k){return chip(k,true)}).join('')+'</div>':chip(r,false)}).join('')+'</div>':'<div class="none">아직 태그가 없어요.</div>';
     if(ot)h+='<div class="tp"><div><div class="fl">이름</div><input class="tn" data-tid="'+ot.id+'" value="'+esc(ot.name)+'" aria-label="태그 이름"></div><div><div class="fl">색</div><div class="sw">'+PAL12.map(function(c,i){return '<button class="'+(ot.color.toLowerCase()===c.toLowerCase()?'on':'')+'" style="--c:'+c+'" data-act="setTagColor" data-id="'+ot.id+'" data-c="'+c+'" aria-label="색 '+(i+1)+'"></button>'}).join('')+'</div></div><div class="row"><span style="font-size:13px;color:var(--mute)">원하는 색이 없으면 직접 고르기</span><label class="cdot" style="--c:'+ot.color+'" aria-label="직접 고르기"><input type="color" data-cc="'+ot.id+'" value="'+ot.color+'"></label></div><div class="row"><button class="mini" data-act="gatherTag" data-id="'+ot.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+ot.id+'">삭제</button></div></div>';
     h+='<div class="fl" style="margin-top:8px">새 태그</div><input id="t-in" placeholder="태그 이름 (예: 운동)" autocomplete="off"><div class="pal">'+PAL12.map(function(c,i){return '<button class="'+(pc===i?'on':'')+'" style="--c:'+c+'" data-act="pickPal" data-i="'+i+'" aria-label="색 '+(i+1)+'"></button>'}).join('')+'</div><button class="btn" data-act="addTag">추가</button>';
     h=shell('TAGS',h);
@@ -584,6 +590,7 @@ var A={
     if((t.days.length||nh)&&!window.confirm('이 태그로 칠한 날 '+t.days.length+'일, 글자 '+nh+'곳도 함께 지워져요. 삭제할까요?'))return;
     S.hls=S.hls.filter(function(h){return h.tag!==id});
     S.entries.forEach(function(e){e.tags=e.tags.filter(function(x){return x!==id})});
+    S.tags.forEach(function(x){if(x.parent===id)x.parent=null});
     S.tags=S.tags.filter(function(x){return x.id!==id});if(S.brush===id)S.brush=null;save()},
   rNext:function(){V.reset.step++},rBack:function(){V.reset.step--},
   rDone:function(b){S.entries.forEach(function(x){if(x.id===b.dataset.id)x.done=true});save()},
@@ -648,6 +655,29 @@ document.addEventListener('change',function(e){
   if(!v||S.tags.some(function(x){return x.id!==id&&x.name===v})){el.value=t.name;return}
   t.name=v;save();render();var ch=document.querySelector('.chip[data-id="'+id+'"]');if(ch)ch.textContent=v;
 });
+var PD=null;
+function chipDrop(x,y){var el=document.elementFromPoint(x,y);return {el:el,chip:el&&el.closest&&el.closest('.chip')}}
+document.addEventListener('pointerdown',function(e){var c=e.target.closest&&e.target.closest('.chip');if(!c)return;PD={id:c.dataset.id,x:e.clientX,y:e.clientY,on:false,el:c,g:null}});
+document.addEventListener('pointermove',function(e){
+  if(!PD)return;
+  if(!PD.on){if(Math.hypot(e.clientX-PD.x,e.clientY-PD.y)<8)return;PD.on=true;var g=PD.el.cloneNode(true);g.classList.add('dragg');g.classList.remove('on');document.body.appendChild(g);PD.g=g;PD.el.style.opacity='.35'}
+  PD.g.style.left=(e.clientX-PD.g.offsetWidth/2)+'px';PD.g.style.top=(e.clientY-PD.g.offsetHeight/2)+'px';
+  document.querySelectorAll('.chip.tgt').forEach(function(x){x.classList.remove('tgt')});
+  var c=chipDrop(e.clientX,e.clientY).chip;if(c&&c.dataset.id!==PD.id)c.classList.add('tgt');
+});
+function chipEnd(e,drop){
+  if(!PD)return;var P=PD;PD=null;if(!P.on)return;
+  if(P.g)P.g.remove();P.el.style.opacity='';document.querySelectorAll('.chip.tgt').forEach(function(x){x.classList.remove('tgt')});
+  window.__nc=true;setTimeout(function(){window.__nc=false},120);
+  if(!drop)return;
+  var r=chipDrop(e.clientX,e.clientY),d=tagOf(P.id);if(!d)return;
+  if(r.chip&&r.chip.dataset.id!==P.id){var t=tagOf(r.chip.dataset.id),tg=t&&(t.parent||t.id);if(tg&&tg!==d.id&&!S.tags.some(function(x){return x.parent===d.id}))d.parent=tg}
+  else if(!r.chip&&r.el&&r.el.closest('.chips'))d.parent=null;
+  save();renderSheet();
+}
+document.addEventListener('pointerup',function(e){chipEnd(e,true)});
+document.addEventListener('pointercancel',function(e){chipEnd(e,false)});
+document.addEventListener('click',function(e){if(window.__nc){window.__nc=false;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener('keydown',function(e){
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('intent'))e.target.click();
   if(e.key==='Escape'&&(V.sheet||V.reset)){V.sheet=null;V.reset=null;renderSheet()}
