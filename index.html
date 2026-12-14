@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1745">
+<meta name="app-build" content="20261214-1755">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -572,7 +572,11 @@ function gatherHtml(id){
   var h='<div class="li"><span class="pill" style="--c:'+t.color+'"><i></i>'+esc(t.name)+'</span><span class="hint">칠한 날 '+t.days.length+'일</span></div>',srcs=[];
   S.hls.forEach(function(x){if(x.tag===id&&srcs.indexOf(x.src)<0&&getText(x.src))srcs.push(x.src)});
   srcs.sort();
-  if(!srcs.length)return h+'<div class="none">이 태그로 칠한 글자가 아직 없어요.</div>';
+  var ents=S.entries.filter(function(e){return e.tags.indexOf(id)>-1}).sort(function(x,y){return x.date<y.date?-1:x.date>y.date?1:0});
+  if(ents.length){h+='<div class="hint" style="margin:12px 0 2px">일정 · 기록 '+ents.length+'개</div>';
+    ents.forEach(function(e){h+='<div class="li"><div class="tx"><div class="hint">'+(e.type==='event'?'일정 · ':'기록 · ')+esc(e.date)+(e.done?' · 완료':'')+'</div><div>'+esc(e.title||e.text||'(사진)')+'</div></div></div>'})}
+  if(!srcs.length)return h+(ents.length?'':'<div class="none">이 태그에 붙은 일정·기록이나 칠한 글자가 아직 없어요.</div>');
+  h+='<div class="hint" style="margin:12px 0 2px">칠한 글자</div>';
   srcs.forEach(function(src){h+='<div class="li"><div class="tx"><div class="hint">'+esc(srcLabel(src))+'</div><div>'+richTag(src,getText(src),id)+'</div></div></div>'});
   return h;
 }
