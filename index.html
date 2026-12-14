@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1755">
+<meta name="app-build" content="20261214-1810">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -72,7 +72,7 @@ textarea{resize:vertical;min-height:64px}
 .dkb.edit{margin-left:auto;gap:5px;padding:0 10px;height:28px;border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;background:var(--bg)}
 .dkb.edit:hover{color:var(--ink);border-color:var(--ink)}
 .dkb.edit svg{width:13px;height:13px;flex:none}
-.dkb.add i{background:none;border:1.5px dashed var(--mute);color:var(--mute);font-size:13px}
+.dkb[data-act=brush]{touch-action:none;user-select:none;-webkit-user-select:none}.dkb.tgt{outline:2px dashed var(--ink);outline-offset:2px}.dkb.dragg{position:fixed;z-index:99;pointer-events:none;opacity:.92;background:var(--bg);padding:0 12px 0 5px;border:1px solid var(--line);box-shadow:0 6px 16px rgba(0,0,0,.25)}.dgrp{display:flex;align-items:center;gap:2px;padding:0 6px 0 2px;border-radius:999px;background:var(--bg);border:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.08)}.dkb.kid{height:24px;min-width:22px}.dkb.kid i{width:11px;height:11px}.dkb.add i{background:none;border:1.5px dashed var(--mute);color:var(--mute);font-size:13px}
 .dnew input{height:28px;width:120px;font-size:13px;padding:0 10px;border-radius:14px}
 .dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:8px 0;border-bottom:1px solid var(--line)}
 .dow span{font-size:11px;letter-spacing:.08em;color:var(--mute);text-align:center;font-weight:600}
@@ -282,7 +282,11 @@ function etitle(e){return e.title||(e.text||'').split('\n')[0]}
 /* ───── 달력 ───── */
 function dockHtml(){
   var b=brushTag();
-  return '<div class="dock" id="dock">'+S.tags.map(function(a){var on=b&&a.id===b.id;return '<button class="dkb'+(on?' on':'')+'" data-act="brush" data-id="'+a.id+'" style="--c:'+a.color+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(a.name)+'"><i></i>'+(on?'<span>'+esc(a.name)+'</span>':'')+'</button>'}).join('')
+  function btn(a,kid){var on=b&&a.id===b.id;return '<button class="dkb'+(kid?' kid':'')+(on?' on':'')+'" data-act="brush" data-id="'+a.id+'" style="--c:'+a.color+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(a.name)+'"><i></i>'+(on?'<span>'+esc(a.name)+'</span>':'')+'</button>'}
+  var dh=S.tags.filter(function(t){return !t.parent||!tagOf(t.parent)}).map(function(r){
+    var ks=S.tags.filter(function(t){return t.parent===r.id});
+    return ks.length?'<div class="dgrp">'+btn(r,false)+ks.map(function(k){return btn(k,true)}).join('')+'</div>':btn(r,false)}).join('');
+  return '<div class="dock" id="dock">'+dh
     +(V.adding?'<form class="dnew"><input id="nt-in" placeholder="새 태그" aria-label="새 태그 이름" autocomplete="off" enterkeyhint="done"></form>':'<button class="dkb add" data-act="newTag" aria-label="새 태그"><i>+</i></button>')
     +'<button class="dkb edit" data-act="openTags" aria-label="태그 색 편집"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx=\"13.5\" cy=\"6.5\" r=\".5\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\"/><path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\"/></svg>태그</button></div>';
 }
@@ -346,7 +350,7 @@ function render(){
   h+='<div class="intent'+(M.t?'':' empty')+'" data-act="editIntent" role="button" tabindex="0"><div class="lab">Monthly Intention</div><h1 data-src="i:'+k+':t">'+(M.t?rich('i:'+k+':t',M.t):'이번 달의 컨셉을 정해보세요')+'</h1>'+(M.d?'<p data-src="i:'+k+':d">'+rich('i:'+k+':d',M.d)+'</p>':'')+'</div>';
   h+='<div class="sets">'+['books','focus','exp'].map(function(kd){var n=M[kd].length,th=kd==='books'?(M.bimg||[]).filter(Boolean).map(function(u){return '<img src="'+u+'" alt="">'}).join(''):'';return '<button data-act="openSet" data-k="'+kd+'"><b>'+pad(n)+'</b><span>'+KINDS[kd].name+'</span>'+(th?'<span class="th">'+th+'</span>':'')+'</button>'}).join('')+'</div>';
   h+='<div class="calbar"><div class="ym">'+V.y+' . '+pad(V.m+1)+'</div><div class="nav"><button data-act="prev" aria-label="이전 달">&#8249;</button><button class="td" data-act="today">오늘</button><button data-act="next" aria-label="다음 달">&#8250;</button></div></div>';
-  h+='<div class="cal" id="cal"></div><p class="brush">'+(S.tags.length?'위에서 태그를 고르고 날짜를 끌어서 칠해요. 날짜를 한 번 누르면 그날이 선택되고, 선택된 날을 한 번 더 누르면 하루만 칠해져요. 막대를 톡 누르면 그날만 지워지고, 막대를 끌면 그대로 옮겨져요. 끝을 끌면 늘이고 줄여요.':'+를 눌러 첫 태그를 만들어요.')+'</p><div id="dayp"></div>';
+  h+='<div class="cal" id="cal"></div><p class="brush">'+(S.tags.length?'위에서 태그를 고르고 날짜를 끌어서 칠해요. 날짜를 한 번 누르면 그날이 선택되고, 선택된 날을 한 번 더 누르면 하루만 칠해져요. 막대를 톡 누르면 그날만 지워지고, 막대를 끌면 그대로 옮겨져요. 끝을 끌면 늘이고 줄여요. 위 태그를 끌어 다른 태그 위에 놓으면 부모·자식으로 묶이고, 빈 곳에 놓으면 풀려요.':'+를 눌러 첫 태그를 만들어요.')+'</p><div id="dayp"></div>';
   var ld=lastDay(V.y,V.m),isNear=(V.y===now.getFullYear()&&V.m===now.getMonth()&&now.getDate()>=ld-2);
   h+='<div class="foot"><p>'+(isNear?'이번 달이 곧 끝나요.':'한 달이 끝나면 정리하고 다음 달을 준비해요.')+'</p><button class="btn'+(isNear?'':' line')+'" data-act="openReset">MONTHLY RESET</button></div>';
   $app.innerHTML=h;
@@ -723,18 +727,18 @@ document.addEventListener('change',function(e){
   t.name=v;save();render();var ch=document.querySelector('.chip[data-id="'+id+'"]');if(ch)ch.textContent=v;
 });
 var PD=null;
-function chipDrop(x,y){var el=document.elementFromPoint(x,y);return {el:el,chip:el&&el.closest&&el.closest('.chip')}}
-document.addEventListener('pointerdown',function(e){var c=e.target.closest&&e.target.closest('.chip');if(!c)return;PD={id:c.dataset.id,x:e.clientX,y:e.clientY,on:false,el:c,g:null}});
+function chipDrop(x,y){var el=document.elementFromPoint(x,y);return {el:el,chip:el&&el.closest&&el.closest('.chip,.dkb[data-act="brush"]')}}
+document.addEventListener('pointerdown',function(e){var c=e.target.closest&&e.target.closest('.chip,.dkb[data-act="brush"]');if(!c)return;PD={id:c.dataset.id,x:e.clientX,y:e.clientY,on:false,el:c,g:null}});
 document.addEventListener('pointermove',function(e){
   if(!PD)return;
-  if(!PD.on){if(Math.hypot(e.clientX-PD.x,e.clientY-PD.y)<8)return;PD.on=true;var g=PD.el.cloneNode(true);g.classList.add('dragg');g.classList.remove('on');document.body.appendChild(g);PD.g=g;PD.el.style.opacity='.35'}
+  if(!PD.on){if(Math.hypot(e.clientX-PD.x,e.clientY-PD.y)<8)return;PD.on=true;var g=PD.el.cloneNode(true);g.classList.add('dragg');g.classList.remove('on','kid');if(g.classList.contains('dkb')&&!g.querySelector('span')){var tt=tagOf(PD.id);if(tt){var sp=document.createElement('span');sp.textContent=tt.name;g.appendChild(sp)}}document.body.appendChild(g);PD.g=g;PD.el.style.opacity='.35'}
   PD.g.style.left=(e.clientX-PD.g.offsetWidth/2)+'px';PD.g.style.top=(e.clientY-PD.g.offsetHeight/2)+'px';
-  document.querySelectorAll('.chip.tgt').forEach(function(x){x.classList.remove('tgt')});
+  document.querySelectorAll('.chip.tgt,.dkb.tgt').forEach(function(x){x.classList.remove('tgt')});
   var c=chipDrop(e.clientX,e.clientY).chip;if(c&&c.dataset.id!==PD.id)c.classList.add('tgt');
 });
 function chipEnd(e,drop){
   if(!PD)return;var P=PD;PD=null;if(!P.on)return;
-  if(P.g)P.g.remove();P.el.style.opacity='';document.querySelectorAll('.chip.tgt').forEach(function(x){x.classList.remove('tgt')});
+  if(P.g)P.g.remove();P.el.style.opacity='';document.querySelectorAll('.chip.tgt,.dkb.tgt').forEach(function(x){x.classList.remove('tgt')});
   window.__nc=true;setTimeout(function(){window.__nc=false},120);
   if(!drop)return;
   var r=chipDrop(e.clientX,e.clientY),d=tagOf(P.id);if(!d)return;
@@ -747,8 +751,8 @@ function chipEnd(e,drop){
       var ti=S.tags.indexOf(t);S.tags.splice(t.id===d.parent?ti+1:(after?ti+1:ti),0,d);
     }else if(tg&&tg!==d.id&&!S.tags.some(function(x){return x.parent===d.id}))d.parent=tg;
   }
-  else if(!r.chip&&r.el&&r.el.closest('.chips'))d.parent=null;
-  save();renderSheet();
+  else if(!r.chip&&r.el&&r.el.closest('.chips,.dock'))d.parent=null;
+  save();if(P.el.classList.contains('dkb'))renderCal();else renderSheet();
 }
 document.addEventListener('pointerup',function(e){chipEnd(e,true)});
 document.addEventListener('pointercancel',function(e){chipEnd(e,false)});
