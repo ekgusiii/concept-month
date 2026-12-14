@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1502">
+<meta name="app-build" content="20261214-1506">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -138,6 +138,14 @@ textarea{resize:vertical;min-height:64px}
 .li .tn{flex:1;min-width:80px}
 .cdot{position:relative;width:26px;height:26px;border-radius:50%;background:var(--c);flex:none;cursor:pointer;overflow:hidden;display:block}
 .cdot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px}
+.chip{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;background:var(--c);color:var(--k)}
+.chip.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.tp{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;margin-bottom:16px}
+.tp .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sw{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.sw button{aspect-ratio:1;border-radius:10px;background:var(--c)}
+.sw button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
 .pal{display:flex;gap:6px;flex-wrap:wrap}
 .pal button{width:24px;height:24px;border-radius:50%;background:var(--c)}
 .pal button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
@@ -199,6 +207,8 @@ mark{background:linear-gradient(to bottom,transparent 6%,color-mix(in srgb,var(-
 
 <script>
 (function(){
+var PAL12=['#C94F4F','#D9825B','#E3B23C','#8FA860','#4E8F7A','#3F74D8','#7B8FD9','#6B4F8A','#B0408F','#C9A7A0','#8B858F','#2B2B2B'];
+function inkOn(h){var n=parseInt(h.slice(1),16),f=function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},l=.2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255);return 1.05/(l+.05)>=(l+.05)/.0585?'#fff':'#141414'}
 var PAL=['#e5484d','#f76b15','#e0a800','#2f7de1','#8e4ec6','#2a9d6f','#d6409f','#6b7280'];
 var KINDS={books:{name:'BOOKS',max:2,ph:'책 제목',desc:'이번 달 읽거나, 이미 읽은 책 중 생활에 적용하고 싶은 책 (최대 2권)'},focus:{name:'FOCUS',max:3,ph:'집중 분야',desc:'이번 달 집중하고 싶은 분야 (최대 3개)'},exp:{name:'EXPERIMENT',max:1,ph:'새로 시도할 행동',desc:'이번 달 새로 해볼 행동이나 생활 방식 (1개)'}};
 var KEY='monthly-calendar-v1';
@@ -243,7 +253,7 @@ function readImg(file,cb){
 function mon(k){if(!S.months[k])S.months[k]={t:'',d:'',books:[],focus:[],exp:[]};return S.months[k]}
 function tagOf(id){for(var i=0;i<S.tags.length;i++)if(S.tags[i].id===id)return S.tags[i];return null}
 function brushTag(){var t=tagOf(S.brush);if(!t&&S.tags.length){t=S.tags[0];S.brush=t.id}return t}
-function newColor(){var f=PAL.filter(function(c){return !S.tags.some(function(t){return t.color===c})})[0];return f||PAL[S.tags.length%PAL.length]}
+function newColor(){var f=PAL12.filter(function(c){return !S.tags.some(function(t){return t.color.toLowerCase()===c.toLowerCase()})})[0];return f||PAL12[S.tags.length%PAL12.length]}
 function addTagNamed(n){var t={id:uid(),name:n,color:newColor(),days:[],ln:{}};S.tags.push(t);S.brush=t.id;return t}
 
 var V={y:now.getFullYear(),m:now.getMonth(),sel:TODAY,type:'event',draft:'',dtitle:'',editing:null,sheet:null,reset:null,adding:false};
@@ -473,8 +483,10 @@ function renderSheet(){
   }else if(s.kind==='tags'){
     var pc=s.pc||0;
     h='<p class="hint">태그는 달력에 칠하는 색이에요. 이름과 색을 바꿀 수 있어요.</p>';
-    h+=S.tags.length?S.tags.map(function(t){return '<div class="li"><label class="cdot" style="--c:'+t.color+'" aria-label="색 바꾸기"><input type="color" data-cc="'+t.id+'" value="'+t.color+'"></label><input class="tn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="태그 이름"><button class="mini" data-act="gatherTag" data-id="'+t.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+t.id+'">삭제</button></div>'}).join(''):'<div class="none">아직 태그가 없어요.</div>';
-    h+='<div class="fl" style="margin-top:8px">새 태그</div><input id="t-in" placeholder="태그 이름 (예: 운동)" autocomplete="off"><div class="pal">'+PAL.map(function(c,i){return '<button class="'+(pc===i?'on':'')+'" style="--c:'+c+'" data-act="pickPal" data-i="'+i+'" aria-label="색 '+(i+1)+'"></button>'}).join('')+'</div><button class="btn" data-act="addTag">추가</button>';
+    var ot=tagOf(s.open);
+    h+=S.tags.length?'<div class="chips">'+S.tags.map(function(t){return '<button class="chip'+(s.open===t.id?' on':'')+'" data-id="'+t.id+'" style="--c:'+t.color+';--k:'+inkOn(t.color)+'" data-act="openChip">'+esc(t.name)+'</button>'}).join('')+'</div>':'<div class="none">아직 태그가 없어요.</div>';
+    if(ot)h+='<div class="tp"><div><div class="fl">이름</div><input class="tn" data-tid="'+ot.id+'" value="'+esc(ot.name)+'" aria-label="태그 이름"></div><div><div class="fl">색</div><div class="sw">'+PAL12.map(function(c,i){return '<button class="'+(ot.color.toLowerCase()===c.toLowerCase()?'on':'')+'" style="--c:'+c+'" data-act="setTagColor" data-id="'+ot.id+'" data-c="'+c+'" aria-label="색 '+(i+1)+'"></button>'}).join('')+'</div></div><div class="row"><span style="font-size:13px;color:var(--mute)">원하는 색이 없으면 직접 고르기</span><label class="cdot" style="--c:'+ot.color+'" aria-label="직접 고르기"><input type="color" data-cc="'+ot.id+'" value="'+ot.color+'"></label></div><div class="row"><button class="mini" data-act="gatherTag" data-id="'+ot.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+ot.id+'">삭제</button></div></div>';
+    h+='<div class="fl" style="margin-top:8px">새 태그</div><input id="t-in" placeholder="태그 이름 (예: 운동)" autocomplete="off"><div class="pal">'+PAL12.map(function(c,i){return '<button class="'+(pc===i?'on':'')+'" style="--c:'+c+'" data-act="pickPal" data-i="'+i+'" aria-label="색 '+(i+1)+'"></button>'}).join('')+'</div><button class="btn" data-act="addTag">추가</button>';
     h=shell('TAGS',h);
   }else if(s.kind==='gather'){
     h=shell('태그 모아보기',gatherHtml(s.id));
@@ -554,7 +566,7 @@ var A={
   clearSample:function(){S={sample:false,hls:[],groups:[],months:{},tags:[],entries:[]};save()},
   editIntent:function(){var g=window.getSelection();if(g&&String(g).trim())return;V.sheet={kind:'intent'}},
   openSet:function(b){V.sIn='';V.sMemo='';V.newImg='';V.sheet={kind:'set',k:b.dataset.k}},
-  openTags:function(){V.sheet={kind:'tags',pc:0}},
+  openTags:function(){V.sheet={kind:'tags',pc:0,open:null}},
   gatherTag:function(b){V.sheet={kind:'gather',id:b.dataset.id}},
   openReset:function(){var nm=new Date(V.y,V.m+1,1),nk=mkey(nm.getFullYear(),nm.getMonth()),N=S.months[nk]||{t:'',d:''};V.reset={step:1,ev:{},set:{},t:N.t||'',d:N.d||''}},
   closeSheet:function(){V.sheet=null;V.reset=null;V.sIn='';V.sMemo='';V.newImg=''},
@@ -563,8 +575,10 @@ var A={
   addSet:function(){var v=document.getElementById('s-in').value.trim(),M=mon(mkey(V.y,V.m)),K=KINDS[V.sheet.k];if(v&&M[V.sheet.k].length<K.max){M[V.sheet.k].push(v);if(V.sheet.k==='books'){M.bmemo=M.bmemo||[];M.bmemo[M.books.length-1]=(document.getElementById('s-memo')||{value:''}).value.trim();M.bimg=M.bimg||[];M.bimg[M.books.length-1]=V.newImg||''}V.sIn='';V.sMemo='';V.newImg='';save()}},
   rmSet:function(b){var k=mkey(V.y,V.m),kd=V.sheet.k,i=+b.dataset.i,M=mon(k);M[kd].splice(i,1);if(kd==='books'&&M.bmemo)M.bmemo.splice(i,1);if(kd==='books'&&M.bimg)M.bimg.splice(i,1);
     (kd==='books'?['books','bmemo']:[kd]).forEach(function(kk){var pre='s:'+k+':'+kk+':';S.hls=S.hls.filter(function(h){return h.src!==pre+i});S.hls.forEach(function(h){if(h.src.indexOf(pre)===0){var n=+h.src.slice(pre.length);if(n>i)h.src=pre+(n-1)}})});save()},
+  openChip:function(b){V.sheet.open=V.sheet.open===b.dataset.id?null:b.dataset.id},
+  setTagColor:function(b){var t=tagOf(b.dataset.id);if(t){t.color=b.dataset.c;save()}},
   pickPal:function(b){V.sheet.pc=+b.dataset.i},
-  addTag:function(){var v=document.getElementById('t-in').value.trim();if(!v||S.tags.some(function(t){return t.name===v}))return;var t=addTagNamed(v);t.color=PAL[V.sheet.pc||0];save()},
+  addTag:function(){var v=document.getElementById('t-in').value.trim();if(!v||S.tags.some(function(t){return t.name===v}))return;var t=addTagNamed(v);t.color=PAL12[V.sheet.pc||0];V.sheet.open=t.id;save()},
   rmTag:function(b){var id=b.dataset.id,t=tagOf(id);if(!t)return;
     var nh=S.hls.filter(function(h){return h.tag===id}).length;
     if((t.days.length||nh)&&!window.confirm('이 태그로 칠한 날 '+t.days.length+'일, 글자 '+nh+'곳도 함께 지워져요. 삭제할까요?'))return;
@@ -632,7 +646,7 @@ document.addEventListener('change',function(e){
   var t=tagOf(id),v=el.value.trim();
   if(!t)return;
   if(!v||S.tags.some(function(x){return x.id!==id&&x.name===v})){el.value=t.name;return}
-  t.name=v;save();render();
+  t.name=v;save();render();var ch=document.querySelector('.chip[data-id="'+id+'"]');if(ch)ch.textContent=v;
 });
 document.addEventListener('keydown',function(e){
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('intent'))e.target.click();
