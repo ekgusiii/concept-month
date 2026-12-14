@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1715">
+<meta name="app-build" content="20261214-1730">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -69,7 +69,6 @@ textarea{resize:vertical;min-height:64px}
 .dkb i{width:16px;height:16px;border-radius:50%;background:var(--c);flex:none;font-style:normal;display:flex;align-items:center;justify-content:center;transition:transform .15s}
 .dkb.on{background:color-mix(in srgb,var(--c) 22%,transparent);padding-right:10px}
 .dkb.on i{transform:scale(1.15);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--c)}
-@media (hover:hover){.b:not(.c):hover::before,.b:not(.o):hover::after{content:'';position:absolute;top:26%;bottom:26%;width:3px;border-radius:2px;background:#ffffffaa;pointer-events:none}.b:not(.c):hover::before{left:3px}.b:not(.o):hover::after{right:3px}}
 .dkb.edit{margin-left:auto;gap:5px;padding:0 10px;height:28px;border:1px solid var(--line);font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap;background:var(--bg)}
 .dkb.edit:hover{color:var(--ink);border-color:var(--ink)}
 .dkb.edit svg{width:13px;height:13px;flex:none}
@@ -415,7 +414,7 @@ function showUndo(sn){
   u.innerHTML='<span>지웠어요</span><button data-act="undo">되돌리기</button>';u.classList.add('on');
   clearTimeout(undoT);undoT=setTimeout(function(){u.classList.remove('on');undoSnap=null},5000);
 }
-function edgeW(e,r){return Math.max(18,Math.min(e.pointerType==='touch'?44:34,r.width/2.4))}
+function edgeW(e,r){return Math.max(14,Math.min(e.pointerType==='touch'?36:26,r.width*.24))}
 
 document.addEventListener('pointerdown',function(e){
   if(e.button>0)return;
@@ -427,8 +426,7 @@ document.addEventListener('pointerdown',function(e){
     var r=bar.getBoundingClientRect(),rr=runOf(a,d),rs=rr[0],re=rr[1],edge=edgeW(e,r);
     var Lh=!bar.classList.contains('c')&&e.clientX-r.left<edge,Rh=!bar.classList.contains('o')&&r.right-e.clientX<edge;
     var rest=a.days.filter(function(x){return x<rs||x>re});
-    if(Lh||Rh){document.body.style.cursor='ew-resize';drag={mode:'rz',a:a,anchor:Lh?re:rs,rest:rest,l:+bar.dataset.l};return}
-    var g={mode:'hold',a:a,d0:d,rs:rs,re:re,rest:rest,x0:e.clientX,y0:e.clientY,moved:false,key:'',br:r};drag=g;
+    var g={mode:'hold',a:a,d0:d,rs:rs,re:re,rest:rest,x0:e.clientX,y0:e.clientY,moved:false,key:'',br:r,eh:(Lh||Rh)?(Lh?'L':'R'):'',anchor:Lh?re:rs,l:+bar.dataset.l};drag=g;
     g.t=setTimeout(function(){
       if(drag!==g||g.mode!='hold')return;
       g.mode='mv';LIFT=a.id;if(navigator.vibrate)navigator.vibrate(12);
@@ -457,6 +455,10 @@ document.addEventListener('pointermove',function(e){
     if(e.clientY<br.top-4||e.clientY>br.bottom+4){
       clearTimeout(drag.t);drag.mode='mv';LIFT=drag.a.id;
       document.querySelectorAll('.b[data-a="'+drag.a.id+'"]').forEach(function(x){x.classList.add('lift')});
+    }else if(drag.eh){
+      /* 가장자리를 잡았다: 옆으로 끌면 늘이기·줄이기 */
+      if(Math.abs(e.clientX-drag.x0)>=Math.abs(e.clientY-drag.y0)){clearTimeout(drag.t);drag.mode='rz';document.body.style.cursor='ew-resize'}
+      else return;
     }else{
       var hc=cellAt(e);
       if(hc&&+hc.dataset.d!==drag.d0){clearTimeout(drag.t);drag.mode='er2';drag.last=drag.d0;drag.snap=snapTag(drag.a);rub(e)}
