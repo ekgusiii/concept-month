@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1535">
+<meta name="app-build" content="20261214-1545">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -492,7 +492,7 @@ function renderSheet(){
     var ot=tagOf(s.open);
     var chip=function(t,kid){return '<button class="chip'+(kid?' kid':'')+(s.open===t.id?' on':'')+'" data-id="'+t.id+'" style="--c:'+t.color+';--k:'+inkOn(t.color)+'" data-act="openChip">'+esc(t.name)+'</button>'};
     h+=S.tags.length?'<div class="chips">'+S.tags.filter(function(t){return !t.parent}).map(function(r){var kids=S.tags.filter(function(x){return x.parent===r.id});return kids.length?'<div class="grp">'+chip(r,false)+kids.map(function(k){return chip(k,true)}).join('')+'</div>':chip(r,false)}).join('')+'</div>':'<div class="none">아직 태그가 없어요.</div>';
-    if(ot)h+='<div class="tp"><div><div class="fl">이름</div><input class="tn" data-tid="'+ot.id+'" value="'+esc(ot.name)+'" aria-label="태그 이름"></div><div><div class="fl">색</div><div class="sw">'+PAL12.map(function(c,i){return '<button class="'+(ot.color.toLowerCase()===c.toLowerCase()?'on':'')+'" style="--c:'+c+'" data-act="setTagColor" data-id="'+ot.id+'" data-c="'+c+'" aria-label="색 '+(i+1)+'"></button>'}).join('')+'</div></div><div class="row"><span style="font-size:13px;color:var(--mute)">원하는 색이 없으면 직접 고르기</span><label class="cdot" style="--c:'+ot.color+'" aria-label="직접 고르기"><input type="color" data-cc="'+ot.id+'" value="'+ot.color+'"></label></div><div class="row"><button class="mini" data-act="gatherTag" data-id="'+ot.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+ot.id+'">삭제</button></div></div>';
+    if(ot)h+='<div class="tp"><div><div class="fl">이름</div><input class="tn" data-tid="'+ot.id+'" value="'+esc(ot.name)+'" aria-label="태그 이름"></div><div><div class="fl">색</div><div class="sw">'+PAL12.map(function(c,i){return '<button class="'+(ot.color.toLowerCase()===c.toLowerCase()?'on':'')+'" style="--c:'+c+'" data-act="setTagColor" data-id="'+ot.id+'" data-c="'+c+'" aria-label="색 '+(i+1)+'"></button>'}).join('')+'</div></div><div class="row"><button class="mini" data-act="gatherTag" data-id="'+ot.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+ot.id+'">삭제</button></div></div>';
     h+='<div class="fl" style="margin-top:8px">새 태그</div><input id="t-in" placeholder="태그 이름 (예: 운동)" autocomplete="off"><div class="pal">'+PAL12.map(function(c,i){return '<button class="'+(pc===i?'on':'')+'" style="--c:'+c+'" data-act="pickPal" data-i="'+i+'" aria-label="색 '+(i+1)+'"></button>'}).join('')+'</div><button class="btn" data-act="addTag">추가</button>';
     h=shell('TAGS',h);
   }else if(s.kind==='gather'){
