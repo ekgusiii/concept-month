@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1440">
+<meta name="app-build" content="20261214-1450">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -471,7 +471,7 @@ function renderSheet(){
   }else if(s.kind==='tags'){
     var pc=s.pc||0;
     h='<p class="hint">태그는 달력에 칠하는 색이에요. 이름과 색을 바꿀 수 있어요.</p>';
-    h+=S.tags.length?S.tags.map(function(t){return '<div class="li"><label class="cdot" style="--c:'+t.color+'" aria-label="색 바꾸기"><input type="color" data-cc="'+t.id+'" value="'+t.color+'"></label><input class="tn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="태그 이름"><span class="hint">'+t.days.length+'일</span><button class="mini" data-act="gatherTag" data-id="'+t.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+t.id+'">삭제</button></div>'}).join(''):'<div class="none">아직 태그가 없어요.</div>';
+    h+=S.tags.length?S.tags.map(function(t){return '<div class="li"><label class="cdot" style="--c:'+t.color+'" aria-label="색 바꾸기"><input type="color" data-cc="'+t.id+'" value="'+t.color+'"></label><input class="tn" data-tid="'+t.id+'" value="'+esc(t.name)+'" aria-label="태그 이름"><button class="mini" data-act="gatherTag" data-id="'+t.id+'">모아보기</button><button class="mini" data-act="rmTag" data-id="'+t.id+'">삭제</button></div>'}).join(''):'<div class="none">아직 태그가 없어요.</div>';
     h+='<div class="fl" style="margin-top:8px">새 태그</div><input id="t-in" placeholder="태그 이름 (예: 운동)" autocomplete="off"><div class="pal">'+PAL.map(function(c,i){return '<button class="'+(pc===i?'on':'')+'" style="--c:'+c+'" data-act="pickPal" data-i="'+i+'" aria-label="색 '+(i+1)+'"></button>'}).join('')+'</div><button class="btn" data-act="addTag">추가</button>';
     h=shell('TAGS',h);
   }else if(s.kind==='gather'){
