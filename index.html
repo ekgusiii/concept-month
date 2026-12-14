@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1330">
+<meta name="app-build" content="20261214-1345">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -270,7 +270,7 @@ function render(){
   h+='<div class="intent'+(M.t?'':' empty')+'" data-act="editIntent" role="button" tabindex="0"><div class="lab">Monthly Intention</div><h1>'+(M.t?esc(M.t):'이번 달의 컨셉을 정해보세요')+'</h1>'+(M.d?'<p>'+esc(M.d)+'</p>':'')+'</div>';
   h+='<div class="sets">'+['books','focus','exp'].map(function(kd){var n=M[kd].length;return '<button data-act="openSet" data-k="'+kd+'"><b>'+pad(n)+'</b><span>'+KINDS[kd].name+'</span></button>'}).join('')+'</div>';
   h+='<div class="calbar"><div class="ym">'+V.y+' . '+pad(V.m+1)+'</div><div class="nav"><button class="tagbtn" data-act="openTags">TAGS</button><button data-act="prev" aria-label="이전 달">&#8249;</button><button class="td" data-act="today">오늘</button><button data-act="next" aria-label="다음 달">&#8250;</button></div></div>';
-  h+='<div class="cal" id="cal"></div><p class="brush">'+(S.tags.length?'위에서 태그를 고르고 날짜를 끌어서 칠해요. 날짜를 한 번 누르면 그날이 선택되고, 선택된 날을 한 번 더 누르면 하루만 칠해져요. 막대를 톡 누르면 그날만 지워지고, 꾹 누르면 떠올라서 옮길 수 있어요. 끝을 끌면 늘이고 줄여요.':'+를 눌러 첫 태그를 만들어요.')+'</p><div id="dayp"></div>';
+  h+='<div class="cal" id="cal"></div><p class="brush">'+(S.tags.length?'위에서 태그를 고르고 날짜를 끌어서 칠해요. 날짜를 한 번 누르면 그날이 선택되고, 선택된 날을 한 번 더 누르면 하루만 칠해져요. 막대를 톡 누르면 그날만 지워지고, 막대를 끌면 그대로 옮겨져요. 끝을 끌면 늘이고 줄여요.':'+를 눌러 첫 태그를 만들어요.')+'</p><div id="dayp"></div>';
   var ld=lastDay(V.y,V.m),isNear=(V.y===now.getFullYear()&&V.m===now.getMonth()&&now.getDate()>=ld-2);
   h+='<div class="foot"><p>'+(isNear?'이번 달이 곧 끝나요.':'한 달이 끝나면 정리하고 다음 달을 준비해요.')+'</p><button class="btn'+(isNear?'':' line')+'" data-act="openReset">MONTHLY RESET</button></div>';
   $app.innerHTML=h;
@@ -361,9 +361,9 @@ document.addEventListener('pointermove',function(e){
   if(!drag)return;
   if(drag.mode=='hold'){
     if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<8)return;
-    clearTimeout(drag.t);var a=drag.a,d0=drag.d0;drag={mode:'er'};a.days=a.days.filter(function(x){return x!=d0});draw();
+    clearTimeout(drag.t);drag.mode='mv';LIFT=drag.a.id;
+    document.querySelectorAll('.b[data-a="'+drag.a.id+'"]').forEach(function(x){x.classList.add('lift')});
   }
-  if(drag.mode=='er'){var c=cellAt(e);if(c)eraseAt(e,+c.dataset.d);return}
   if(drag.mode=='mv'){
     if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<6)return;
     drag.moved=true;
