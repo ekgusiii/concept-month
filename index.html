@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1820">
+<meta name="app-build" content="20261214-1830">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -752,7 +752,7 @@ function chipEnd(e,drop){
       var ti=S.tags.indexOf(t);S.tags.splice(t.id===d.parent?ti+1:(after?ti+1:ti),0,d);
     }else if(tg&&tg!==d.id&&!S.tags.some(function(x){return x.parent===d.id}))d.parent=tg;
   }
-  else if(!r.chip&&r.el&&r.el.closest('.chips,.dock'))d.parent=null;
+  else if(!r.chip&&d.parent){var gp=r.el&&r.el.closest&&r.el.closest('.dgrp,.grp');if(!gp||!gp.querySelector('[data-id="'+d.parent+'"]'))d.parent=null}
   save();if(P.el.classList.contains('dkb'))renderCal();else renderSheet();
 }
 document.addEventListener('pointerup',function(e){chipEnd(e,true)});
