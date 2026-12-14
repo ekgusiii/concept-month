@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1525">
+<meta name="app-build" content="20261214-1535">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -127,6 +127,7 @@ textarea{resize:vertical;min-height:64px}
 </style>
 <style>
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sh>*{flex-shrink:0}
 .sh{background:var(--bg);width:100%;max-width:560px;max-height:88%;overflow:auto;border-radius:14px 14px 0 0;padding:20px 18px 28px;display:flex;flex-direction:column;gap:14px}
 @media (min-width:600px){.ov{align-items:center}.sh{border-radius:14px}}
 .sh h2{margin:0;font-size:20px;font-weight:700}
@@ -138,7 +139,7 @@ textarea{resize:vertical;min-height:64px}
 .li .tn{flex:1;min-width:80px}
 .cdot{position:relative;width:26px;height:26px;border-radius:50%;background:var(--c);flex:none;cursor:pointer;overflow:hidden;display:block}
 .cdot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0;cursor:pointer}
-.chips{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 14px;min-height:56px}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:2px 0 8px;padding:6px 4px;min-height:56px}
 .chip{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;background:var(--c);color:var(--k)}
 .chip{touch-action:none;user-select:none;-webkit-user-select:none}
 .chip.on{outline:2px solid var(--ink);outline-offset:3px}
