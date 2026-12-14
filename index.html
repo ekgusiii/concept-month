@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1840">
+<meta name="app-build" content="20261214-1850">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -547,7 +547,7 @@ function renderSheet(){
     h=shell('이번 달의 컨셉','<div><div class="fl">컨셉 이름</div><input id="i-t" value="'+esc(M.t)+'" placeholder="예: 몰입의 달"></div><div><div class="fl">한 줄 설명 (비워도 돼요)</div><input id="i-d" value="'+esc(M.d)+'" placeholder="예: 완벽보다 실행에 집중"></div><p class="hint">예시: 몰입의 달 / 호기심의 달 / 덜어내는 달 / 나에게 집중하는 달</p><button class="btn" data-act="saveIntent">저장</button>');
   }else if(s.kind==='set'){
     var K=KINDS[s.k],list=M[s.k];
-    h='<p class="hint">'+K.desc+'</p>'+(s.k==='focus'?'<p class="hint" style="margin-top:-4px">'+(M.t?'이번 달 컨셉 ‘'+esc(M.t)+'’'+(function(t){var c=t.charCodeAt(t.length-1)-44032;return c>=0&&c<11172&&c%28===0?'와':'과'})(M.t.trim())+' 이어지면 더 좋아요.':'이번 달 컨셉과 이어지면 더 좋아요.')+'</p>':'')+(list.length?list.map(function(x,i){var im=s.k==='books'?(M.bimg||[])[i]:'';return '<div class="li">'+(s.k==='books'?(im?'<label class="cover-l"><img class="cover" src="'+im+'" alt="표지"><input type="file" accept="image/*" data-img="bookEdit" data-i="'+i+'" style="display:none"></label>':'<label class="cov-add">+ 표지<input type="file" accept="image/*" data-img="bookEdit" data-i="'+i+'"></label>'):'')+'<div class="tx"><div data-src="s:'+k+':'+s.k+':'+i+'">'+rich('s:'+k+':'+s.k+':'+i,x)+'</div>'+(s.k==='books'&&(M.bmemo||[])[i]?'<div class="memo" data-src="s:'+k+':bmemo:'+i+'">'+rich('s:'+k+':bmemo:'+i,M.bmemo[i])+'</div>':'')+'</div><button class="mini" data-act="rmSet" data-i="'+i+'">삭제</button></div>'}).join(''):'<div class="none">아직 없어요.</div>');
+    h='<p class="hint">'+K.desc+'</p>'+(s.k==='focus'?'<p class="hint" style="margin-top:-11px">'+(M.t?'이번 달 컨셉 ‘'+esc(M.t)+'’'+(function(t){var c=t.charCodeAt(t.length-1)-44032;return c>=0&&c<11172&&c%28===0?'와':'과'})(M.t.trim())+' 이어지면 더 좋아요.':'이번 달 컨셉과 이어지면 더 좋아요.')+'</p>':'')+(list.length?list.map(function(x,i){var im=s.k==='books'?(M.bimg||[])[i]:'';return '<div class="li">'+(s.k==='books'?(im?'<label class="cover-l"><img class="cover" src="'+im+'" alt="표지"><input type="file" accept="image/*" data-img="bookEdit" data-i="'+i+'" style="display:none"></label>':'<label class="cov-add">+ 표지<input type="file" accept="image/*" data-img="bookEdit" data-i="'+i+'"></label>'):'')+'<div class="tx"><div data-src="s:'+k+':'+s.k+':'+i+'">'+rich('s:'+k+':'+s.k+':'+i,x)+'</div>'+(s.k==='books'&&(M.bmemo||[])[i]?'<div class="memo" data-src="s:'+k+':bmemo:'+i+'">'+rich('s:'+k+':bmemo:'+i,M.bmemo[i])+'</div>':'')+'</div><button class="mini" data-act="rmSet" data-i="'+i+'">삭제</button></div>'}).join(''):'<div class="none">아직 없어요.</div>');
     if(list.length<K.max)h+='<input id="s-in" data-bind="sIn" value="'+esc(V.sIn||'')+'" placeholder="'+K.ph+'">'+(s.k==='books'?'<input id="s-memo" data-bind="sMemo" value="'+esc(V.sMemo||'')+'" placeholder="적용하고 싶은 내용 (선택)"><div class="prev"><label class="pickimg"><span class="b2">'+(V.newImg?'표지 바꾸기':'표지 사진 넣기')+'</span><input type="file" accept="image/*" data-img="bookNew"></label>'+(V.newImg?'<img src="'+V.newImg+'" alt=""><button class="mini" data-act="rmNewImg">빼기</button>':'')+'</div>':'')+'<button class="btn" data-act="addSet">추가</button>';else h+='<p class="hint">최대 '+K.max+'개까지 정할 수 있어요.</p>';
     h=shell(K.name,h);
   }else if(s.kind==='tags'){
