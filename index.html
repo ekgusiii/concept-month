@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-build" content="20261214-1700">
+<meta name="app-build" content="20261214-1715">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -312,7 +312,7 @@ function renderCal(){
   var el=document.getElementById('cal');if(!el)return;
   var h=dockHtml()+'<div class="dow">'+DOW.map(function(d){return '<span>'+d+'</span>'}).join('')+'</div>';
   for(var s=weekStart(lo());s<=hi();s+=7)h+=week(s);
-  h+='<p class="gh">막대 · 탭하거나 쓸면 지우기 · 꾹 눌러 끌면 옮기기 · 양끝을 끌면 늘이기</p>';
+  h+='<p class="gh">막대 · 탭하거나 줄을 따라 쓸면 지우기 · 위아래로 끌거나 꾹 눌러 끌면 옮기기 · 양끝은 늘이기</p>';
   el.innerHTML=h;
 }
 function dayPanel(){
@@ -428,7 +428,7 @@ document.addEventListener('pointerdown',function(e){
     var Lh=!bar.classList.contains('c')&&e.clientX-r.left<edge,Rh=!bar.classList.contains('o')&&r.right-e.clientX<edge;
     var rest=a.days.filter(function(x){return x<rs||x>re});
     if(Lh||Rh){document.body.style.cursor='ew-resize';drag={mode:'rz',a:a,anchor:Lh?re:rs,rest:rest,l:+bar.dataset.l};return}
-    var g={mode:'hold',a:a,d0:d,rs:rs,re:re,rest:rest,x0:e.clientX,y0:e.clientY,moved:false,key:''};drag=g;
+    var g={mode:'hold',a:a,d0:d,rs:rs,re:re,rest:rest,x0:e.clientX,y0:e.clientY,moved:false,key:'',br:r};drag=g;
     g.t=setTimeout(function(){
       if(drag!==g||g.mode!='hold')return;
       g.mode='mv';LIFT=a.id;if(navigator.vibrate)navigator.vibrate(12);
@@ -449,8 +449,19 @@ document.addEventListener('pointermove',function(e){
   if(drag.mode=='er2'){rub(e);return}
   if(drag.mode=='hold'){
     if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<8)return;
-    /* 꾹 누르기(380ms) 전에 움직이면 '쓸어서 지우기', 꾹 누른 뒤에 움직이면 '옮기기' */
-    clearTimeout(drag.t);drag.mode='er2';drag.last=drag.d0;drag.snap=snapTag(drag.a);rub(e);return;
+    /* 막대(태그 줄) 위에서 누른 뒤 어디로 가는지로 판정한다
+       · 줄 안에서 옆 칸으로 넘어가면 → 쓸어서 지우기
+       · 줄 밖(위·아래 다른 줄, 다른 주)으로 벗어나면 → 옮기기
+       · 아직 어느 쪽도 아니면 → 판정 보류 (꾹 누르면 옮기기, 그냥 놓으면 탭) */
+    var br=drag.br;
+    if(e.clientY<br.top-4||e.clientY>br.bottom+4){
+      clearTimeout(drag.t);drag.mode='mv';LIFT=drag.a.id;
+      document.querySelectorAll('.b[data-a="'+drag.a.id+'"]').forEach(function(x){x.classList.add('lift')});
+    }else{
+      var hc=cellAt(e);
+      if(hc&&+hc.dataset.d!==drag.d0){clearTimeout(drag.t);drag.mode='er2';drag.last=drag.d0;drag.snap=snapTag(drag.a);rub(e)}
+      return;
+    }
   }
   if(drag.mode=='mv'){
     if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<6)return;
